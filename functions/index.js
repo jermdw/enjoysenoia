@@ -34,6 +34,13 @@
  * notifyAuctionResults (every 10 minutes) emails each closed car's winner,
  * the bidders who didn't win, and info@, once per car.
  *
+ * submitBrickOrder: Senoia Veterans Memorial commemorative brick orders
+ * (/veterans-memorial-bricks; see brickOrder.js). The contact form's
+ * protections, then the order is priced here, stored in `brick_orders` under
+ * its order number and emailed to the buyer and info@. Payment happens on
+ * Caring Communities Foundation's donation page (or by check or cash); staff
+ * mark orders paid in the admin Bricks tab.
+ *
  * The contact message is written to `contact_messages` BEFORE the email is attempted,
  * so a failed send never loses someone's enquiry. The collection has no rules
  * block, so clients cannot read or write it; only this function can.
@@ -97,6 +104,13 @@ import {
   validateBid,
   validateLinkRequest as validateAuctionLinkRequest,
 } from './auction.js';
+import {
+  ORDERS as BRICK_ORDERS,
+  buildBrickConfirmationEmail,
+  buildBrickStaffEmail,
+  orderNumber as brickOrderNumber,
+  validateBrickOrder,
+} from './brickOrder.js';
 
 initializeApp();
 
@@ -866,5 +880,87 @@ export const notifyAuctionResults = onSchedule(
       })
     );
     console.log(`notifyAuctionResults: sent results for ${claimed.map((l) => l.id).join(', ')}`);
+  }
+);
+
+const BRICK_RATE_LIMIT = 10;
+
+export const submitBrickOrder = onCall(
+  {
+    region: 'us-central1',
+    enforceAppCheck: true,
+    consumeAppCheckToken: true,
+    secrets: [RESEND_API_KEY],
+    maxInstances: 5,
+  },
+  async (request) => {
+    const body = request.data && typeof request.data === 'object' ? request.data : {};
+
+    if (typeof body.website === 'string' && body.website.trim() !== '') return { ok: true, orderNumber: null };
+
+    if (typeof body.elapsedMs !== 'number' || body.elapsedMs < MIN_FILL_MS) {
+      throw new HttpsError('failed-precondition', 'Please take a moment and try placing your order again.');
+    }
+
+    const checked = validateBrickOrder(body);
+    if (!checked.ok) {
+      throw new HttpsError('invalid-argument', 'Please check the form and try again.', { fields: checked.errors });
+    }
+
+    const db = getFirestore();
+    const ip = request.rawRequest?.ip || 'unknown';
+    const ipHash = createHash('sha256').update(ip).digest('hex');
+    if (!(await takeRateLimitSlot(db, ipHash, 'brick_order_rate', BRICK_RATE_LIMIT))) {
+      throw new HttpsError('resource-exhausted', 'Too many orders from this connection. Please try again later.');
+    }
+
+    // The order number is the document id, so create() refuses a collision
+    // and we draw again rather than overwrite someone's order.
+    const submittedAt = new Date();
+    let order;
+    let ref;
+    for (let attempt = 0; ; attempt++) {
+      order = { ...checked.value, orderNumber: brickOrderNumber(randomBytes(5)) };
+      ref = db.collection(BRICK_ORDERS).doc(order.orderNumber);
+      try {
+        await ref.create({
+          ...order,
+          status: 'new',
+          staffNote: '',
+          createdAt: Timestamp.fromDate(submittedAt),
+          ipHash,
+          emailStatus: 'pending',
+        });
+        break;
+      } catch (err) {
+        // 6 = ALREADY_EXISTS
+        if (err?.code !== 6 || attempt >= 4) throw err;
+      }
+    }
+
+    // The order is saved; a failed email must not tell the buyer it wasn't.
+    // The page shows the order number and payment steps either way.
+    let emailStatus = 'sent';
+    for (const [label, mail] of [
+      ['buyer', buildBrickConfirmationEmail(order)],
+      ['staff', buildBrickStaffEmail(order, submittedAt)],
+    ]) {
+      try {
+        const { error } = await new Resend(RESEND_API_KEY.value()).emails.send({
+          from: mail.from,
+          to: mail.to,
+          replyTo: mail.replyTo,
+          subject: mail.subject,
+          html: mail.html,
+        });
+        if (error) throw new Error(error.message || 'Resend rejected the message');
+      } catch (err) {
+        console.error(`submitBrickOrder(${ref.id}): ${label} email NOT sent`, err);
+        emailStatus = 'failed';
+      }
+    }
+    await ref.update({ emailStatus }).catch(() => {});
+
+    return { ok: true, orderNumber: order.orderNumber, total: order.total, emailed: emailStatus === 'sent' };
   }
 );

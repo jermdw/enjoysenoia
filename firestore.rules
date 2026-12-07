@@ -272,6 +272,29 @@ service cloud.firestore {
     }
 
     /*
+     * Senoia Veterans Memorial brick orders (/veterans-memorial-bricks).
+     * See functions/brickOrder.js.
+     *
+     * brick_orders/{orderNumber}   the buyer's details, the engraving and the
+     *                              server-computed total, plus status/staffNote.
+     *
+     * Written only by the submitBrickOrder function (Admin SDK). Staff move an
+     * order through new -> paid -> engraving -> installed (or cancelled) and
+     * keep a note; nothing the buyer entered can be changed from a browser,
+     * so the engraving staff send off is the one the buyer was emailed.
+     */
+    match /brick_orders/{orderNumber} {
+      allow read: if isAdmin();
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['status', 'staffNote', 'statusUpdatedAt', 'statusUpdatedBy'])
+        && request.resource.data.status in ['new', 'paid', 'engraving', 'installed', 'cancelled']
+        && request.resource.data.staffNote is string
+        && request.resource.data.staffNote.size() <= 2000;
+      allow create, delete: if false;
+    }
+
+    /*
      * Tour of Homes chauffeured BMW silent auction (/auction on
      * christmas.enjoysenoia.com). See functions/auction.js.
      *

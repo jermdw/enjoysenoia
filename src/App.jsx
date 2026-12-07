@@ -4,6 +4,7 @@ import Layout from './components/layout/Layout';
 import HomePage from './pages/HomePage';
 import AboutDDAPage from './pages/AboutDDAPage';
 import VeteransMemorialPage from './pages/VeteransMemorialPage';
+import BrickOrderPage from './pages/BrickOrderPage';
 import FilesFormsPage from './pages/FilesFormsPage';
 import SenoiaHistoryPage from './pages/SenoiaHistoryPage';
 import BusinessPortalPage from './pages/BusinessPortalPage';
@@ -123,6 +124,7 @@ export default function App() {
         <Route path="/" element={<HomePage />} />
         <Route path="/about-the-dda" element={<AboutDDAPage />} />
         <Route path="/about-the-veterans-memorial" element={<VeteransMemorialPage />} />
+        <Route path="/veterans-memorial-bricks" element={<BrickOrderPage />} />
         <Route path="/files-forms-and-downloads" element={<FilesFormsPage />} />
         <Route path="/senoia-history" element={<SenoiaHistoryPage />} />
         <Route path="/dda-business-portal" element={<BusinessPortalPage />} />
