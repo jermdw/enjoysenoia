@@ -51,7 +51,7 @@ import { FieldValue, Timestamp, getFirestore } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
 import { HttpsError, onCall, onRequest } from 'firebase-functions/v2/https';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
-import { defineSecret, defineString } from 'firebase-functions/params';
+import { defineSecret } from 'firebase-functions/params';
 import { auth, drive } from '@googleapis/drive';
 import { Readable } from 'node:stream';
 import { Resend } from 'resend';
@@ -124,10 +124,16 @@ const TICKET_TAILOR_API_KEY = defineSecret('TICKET_TAILOR_API_KEY');
 // account authorises once with driveSetup.mjs, which also creates the folder
 // and prints the three secrets and the folder ID below. The scope is
 // drive.file, so the function can only touch files and folders it created.
+//
+// The folder ID is a secret too, not a defineString param: a param has to be
+// supplied on every deploy from a fresh checkout (the CLI prompts, and accepts
+// a blank answer, which would break uploads), while a secret is set once with
+// `firebase functions:secrets:set DRIVE_SPONSOR_FOLDER_ID` and never asked for
+// again. It isn't sensitive; it is kept out of this public repo all the same.
 const DRIVE_CLIENT_ID = defineSecret('DRIVE_CLIENT_ID');
 const DRIVE_CLIENT_SECRET = defineSecret('DRIVE_CLIENT_SECRET');
 const DRIVE_REFRESH_TOKEN = defineSecret('DRIVE_REFRESH_TOKEN');
-const SPONSOR_LOGO_FOLDER_ID = defineString('SPONSOR_LOGO_FOLDER_ID');
+const SPONSOR_LOGO_FOLDER_ID = defineSecret('DRIVE_SPONSOR_FOLDER_ID');
 
 const MIN_FILL_MS = 3000;
 const RATE_LIMIT = 5;
@@ -232,7 +238,7 @@ export const submitSponsorLogo = onCall(
     region: 'us-central1',
     enforceAppCheck: true,
     consumeAppCheckToken: true,
-    secrets: [RESEND_API_KEY, DRIVE_CLIENT_ID, DRIVE_CLIENT_SECRET, DRIVE_REFRESH_TOKEN],
+    secrets: [RESEND_API_KEY, DRIVE_CLIENT_ID, DRIVE_CLIENT_SECRET, DRIVE_REFRESH_TOKEN, SPONSOR_LOGO_FOLDER_ID],
     maxInstances: 5,
     // Room for a ~7 MB file as base64.
     memory: '512MiB',
@@ -269,7 +275,7 @@ export const submitSponsorLogo = onCall(
       const res = await client.files.create({
         requestBody: {
           name: driveFileName(data, submittedAt),
-          parents: [SPONSOR_LOGO_FOLDER_ID.value()],
+          parents: [SPONSOR_LOGO_FOLDER_ID.value().trim()],
           description: `Uploaded by ${data.contactName || 'unknown'} <${data.email}> for ${data.event || 'no event given'}`,
         },
         media: { mimeType: FILE_TYPES[data.ext].mime, body: Readable.from(bytes) },

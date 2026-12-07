@@ -63,7 +63,5 @@ Store these (the CLI prompts for each value, so nothing lands in your shell hist
   firebase functions:secrets:set DRIVE_CLIENT_ID --project enjoysenoia       -> ${clientId}
   firebase functions:secrets:set DRIVE_CLIENT_SECRET --project enjoysenoia   -> the client secret you passed in
   firebase functions:secrets:set DRIVE_REFRESH_TOKEN --project enjoysenoia   -> ${tokens.refresh_token}
-
-and set the folder ID when deploying (or in functions/.env):
-  SPONSOR_LOGO_FOLDER_ID=${folder.data.id}
+  firebase functions:secrets:set DRIVE_SPONSOR_FOLDER_ID --project enjoysenoia -> ${folder.data.id}
 `);
