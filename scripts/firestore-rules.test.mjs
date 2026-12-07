@@ -319,6 +319,61 @@ await check('admin may NOT cancel one twice',
 await check('admin may NOT delete a sign-up',
   () => assertFails(deleteDoc(doc(admin, 'volunteer_signups/su1'))));
 
+console.log('\nbrick_orders');
+const brickOrder = () => ({
+  orderNumber: 'BRK-ABCDE', name: 'Jane Doe', email: 'jane@example.com', total: 250,
+  bricks: [{ size: 'standard', lines: ['SGT JOHN MILLER', 'U.S. ARMY', ''], symbol: '' }],
+  status: 'new', staffNote: '', createdAt: serverTimestamp(),
+});
+await env.withSecurityRulesDisabled(async (ctx) => {
+  await setDoc(doc(ctx.firestore(), 'brick_orders/BRK-ABCDE'), brickOrder());
+});
+await check('public may NOT read a brick order',
+  () => assertFails(getDoc(doc(pub, 'brick_orders/BRK-ABCDE'))));
+await check('signed-in non-admin may NOT list brick orders',
+  () => assertFails(getDocs(collection(nonAdmin, 'brick_orders'))));
+await check('public may NOT create a brick order',
+  () => assertFails(setDoc(doc(pub, 'brick_orders/BRK-ZZZZZ'), brickOrder())));
+await check('admin may NOT create a brick order from the browser',
+  () => assertFails(setDoc(doc(admin, 'brick_orders/BRK-ZZZZZ'), brickOrder())));
+await check('admin MAY list brick orders',
+  () => assertSucceeds(getDocs(collection(admin, 'brick_orders'))));
+await check('admin MAY mark an order paid with a note',
+  () => assertSucceeds(updateDoc(doc(admin, 'brick_orders/BRK-ABCDE'),
+    { status: 'paid', staffNote: 'CCF donation 12/8', statusUpdatedAt: serverTimestamp(), statusUpdatedBy: 'jermdw@gmail.com' })));
+await check('admin may NOT set an unknown status',
+  () => assertFails(updateDoc(doc(admin, 'brick_orders/BRK-ABCDE'), { status: 'shipped' })));
+await check('admin may NOT change the engraving',
+  () => assertFails(updateDoc(doc(admin, 'brick_orders/BRK-ABCDE'), { bricks: [] })));
+await check('admin may NOT change the total',
+  () => assertFails(updateDoc(doc(admin, 'brick_orders/BRK-ABCDE'), { status: 'paid', total: 1 })));
+await check('admin MAY correct a brick\'s engraving',
+  () => assertSucceeds(updateDoc(doc(admin, 'brick_orders/BRK-ABCDE'), {
+    bricks: [{ size: 'standard', lines: ['SGT JOHN A. MILLER', 'U.S. ARMY', '1968 - 1972'], symbol: '' }],
+    engravingEditedAt: serverTimestamp(), engravingEditedBy: 'jermdw@gmail.com',
+  })));
+await env.withSecurityRulesDisabled(async (ctx) => {
+  const big = Array.from({ length: 10 }, () => ({ size: 'large', lines: ['A', 'B', 'C', 'D', 'E', 'F'], symbol: 'Star' }));
+  await setDoc(doc(ctx.firestore(), 'brick_orders/BRK-BIGGG'), { ...brickOrder(), orderNumber: 'BRK-BIGGG', total: 5000, bricks: big });
+});
+await check('admin MAY correct the engraving on a 10-brick order',
+  () => assertSucceeds(updateDoc(doc(admin, 'brick_orders/BRK-BIGGG'), {
+    bricks: Array.from({ length: 10 }, (_, i) => ({ size: 'large', lines: [`LINE ${i}`, 'X'.repeat(20), '', '', '', ''], symbol: '' })),
+  })));
+await check('admin may NOT add or remove a brick',
+  () => assertFails(updateDoc(doc(admin, 'brick_orders/BRK-ABCDE'), {
+    bricks: [{ size: 'standard', lines: ['A', '', ''], symbol: '' }, { size: 'standard', lines: ['B', '', ''], symbol: '' }],
+  })));
+await check('admin may NOT change the buyer\'s email',
+  () => assertFails(updateDoc(doc(admin, 'brick_orders/BRK-ABCDE'), { email: 'other@example.com' })));
+await env.withSecurityRulesDisabled(async (ctx) => {
+  await setDoc(doc(ctx.firestore(), 'brick_order_keys/k1'), { orderNumber: 'BRK-ABCDE' });
+});
+await check('admin may NOT read a brick order retry key',
+  () => assertFails(getDoc(doc(admin, 'brick_order_keys/k1'))));
+await check('admin may NOT delete a brick order',
+  () => assertFails(deleteDoc(doc(admin, 'brick_orders/BRK-ABCDE'))));
+
 // Written only by the requestRedCarpetLink function and the import script
 // (Admin SDK); no rules block, so every browser read and write is refused.
 console.log('\nRed Carpet guest list and links');

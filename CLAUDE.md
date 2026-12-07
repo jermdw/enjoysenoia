@@ -113,6 +113,17 @@ the `placeAuctionBid` function in a transaction; staff run it from the **Auction
 per car after close; moving a car's `closesAt` into the past emails real people.
 Go-live order is in `functions/README.md`.
 
+## Veterans Memorial brick orders
+
+`/veterans-memorial-bricks` (`src/pages/BrickOrderPage.jsx`, `functions/brickOrder.js`):
+online orders for engraved bricks (Standard $250, 3x20; Large $500, 6x20 plus optional
+symbol). `submitBrickOrder` prices the order on the server, stores it in `brick_orders`
+under its order number (BRK-XXXXX) and emails the buyer and info@. Money never touches the
+site: buyers pay on Caring Communities Foundation's fund page (FCSuite, can't be prefilled
+from a link) with the order number in its notes, or by check or cash. Staff mark orders
+paid and track engraving in the **Bricks** admin tab; rules let them change only
+`status` and `staffNote`. Keep the checks in `src/services/brickOrderService.js` in step.
+
 ## Admin access (three places, keep in step)
 
 An admin is an account with the `admin` custom claim, or an email on the allowlist. The

@@ -34,6 +34,13 @@
  * notifyAuctionResults (every 10 minutes) emails each closed car's winner,
  * the bidders who didn't win, and info@, once per car.
  *
+ * submitBrickOrder: Senoia Veterans Memorial commemorative brick orders
+ * (/veterans-memorial-bricks; see brickOrder.js). The contact form's
+ * protections, then the order is priced here, stored in `brick_orders` under
+ * its order number and emailed to the buyer and info@. Payment happens on
+ * Caring Communities Foundation's donation page (or by check or cash); staff
+ * mark orders paid in the admin Bricks tab.
+ *
  * The contact message is written to `contact_messages` BEFORE the email is attempted,
  * so a failed send never loses someone's enquiry. The collection has no rules
  * block, so clients cannot read or write it; only this function can.
@@ -44,7 +51,7 @@ import { FieldValue, Timestamp, getFirestore } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
 import { HttpsError, onCall, onRequest } from 'firebase-functions/v2/https';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
-import { defineSecret, defineString } from 'firebase-functions/params';
+import { defineSecret } from 'firebase-functions/params';
 import { auth, drive } from '@googleapis/drive';
 import { Readable } from 'node:stream';
 import { Resend } from 'resend';
@@ -97,6 +104,14 @@ import {
   validateBid,
   validateLinkRequest as validateAuctionLinkRequest,
 } from './auction.js';
+import {
+  ORDERS as BRICK_ORDERS,
+  ORDER_KEYS as BRICK_ORDER_KEYS,
+  buildBrickConfirmationEmail,
+  buildBrickStaffEmail,
+  orderNumber as brickOrderNumber,
+  validateBrickOrder,
+} from './brickOrder.js';
 
 initializeApp();
 
@@ -110,10 +125,16 @@ const TICKET_TAILOR_API_KEY = defineSecret('TICKET_TAILOR_API_KEY');
 // account authorises once with driveSetup.mjs, which also creates the folder
 // and prints the three secrets and the folder ID below. The scope is
 // drive.file, so the function can only touch files and folders it created.
+//
+// The folder ID is a secret too, not a defineString param: a param has to be
+// supplied on every deploy from a fresh checkout (the CLI prompts, and accepts
+// a blank answer, which would break uploads), while a secret is set once with
+// `firebase functions:secrets:set DRIVE_SPONSOR_FOLDER_ID` and never asked for
+// again. It isn't sensitive; it is kept out of this public repo all the same.
 const DRIVE_CLIENT_ID = defineSecret('DRIVE_CLIENT_ID');
 const DRIVE_CLIENT_SECRET = defineSecret('DRIVE_CLIENT_SECRET');
 const DRIVE_REFRESH_TOKEN = defineSecret('DRIVE_REFRESH_TOKEN');
-const SPONSOR_LOGO_FOLDER_ID = defineString('SPONSOR_LOGO_FOLDER_ID');
+const SPONSOR_LOGO_FOLDER_ID = defineSecret('DRIVE_SPONSOR_FOLDER_ID');
 
 const MIN_FILL_MS = 3000;
 const RATE_LIMIT = 5;
@@ -218,7 +239,7 @@ export const submitSponsorLogo = onCall(
     region: 'us-central1',
     enforceAppCheck: true,
     consumeAppCheckToken: true,
-    secrets: [RESEND_API_KEY, DRIVE_CLIENT_ID, DRIVE_CLIENT_SECRET, DRIVE_REFRESH_TOKEN],
+    secrets: [RESEND_API_KEY, DRIVE_CLIENT_ID, DRIVE_CLIENT_SECRET, DRIVE_REFRESH_TOKEN, SPONSOR_LOGO_FOLDER_ID],
     maxInstances: 5,
     // Room for a ~7 MB file as base64.
     memory: '512MiB',
@@ -255,7 +276,7 @@ export const submitSponsorLogo = onCall(
       const res = await client.files.create({
         requestBody: {
           name: driveFileName(data, submittedAt),
-          parents: [SPONSOR_LOGO_FOLDER_ID.value()],
+          parents: [SPONSOR_LOGO_FOLDER_ID.value().trim()],
           description: `Uploaded by ${data.contactName || 'unknown'} <${data.email}> for ${data.event || 'no event given'}`,
         },
         media: { mimeType: FILE_TYPES[data.ext].mime, body: Readable.from(bytes) },
@@ -866,5 +887,112 @@ export const notifyAuctionResults = onSchedule(
       })
     );
     console.log(`notifyAuctionResults: sent results for ${claimed.map((l) => l.id).join(', ')}`);
+  }
+);
+
+const BRICK_RATE_LIMIT = 10;
+
+export const submitBrickOrder = onCall(
+  {
+    region: 'us-central1',
+    enforceAppCheck: true,
+    consumeAppCheckToken: true,
+    secrets: [RESEND_API_KEY],
+    maxInstances: 5,
+  },
+  async (request) => {
+    const body = request.data && typeof request.data === 'object' ? request.data : {};
+
+    if (typeof body.website === 'string' && body.website.trim() !== '') return { ok: true, orderNumber: null };
+
+    if (typeof body.elapsedMs !== 'number' || body.elapsedMs < MIN_FILL_MS) {
+      throw new HttpsError('failed-precondition', 'Please take a moment and try placing your order again.');
+    }
+
+    const checked = validateBrickOrder(body);
+    if (!checked.ok) {
+      throw new HttpsError('invalid-argument', 'Please check the form and try again.', { fields: checked.errors });
+    }
+
+    const db = getFirestore();
+    const ip = request.rawRequest?.ip || 'unknown';
+    const ipHash = createHash('sha256').update(ip).digest('hex');
+    if (!(await takeRateLimitSlot(db, ipHash, 'brick_order_rate', BRICK_RATE_LIMIT))) {
+      throw new HttpsError('resource-exhausted', 'Too many orders from this connection. Please try again later.');
+    }
+
+    // The order number is the document id, so create() refuses a collision
+    // and we draw again rather than overwrite someone's order. The page's
+    // order key is recorded in the same transaction: pressing Place order
+    // again after a lost response returns the order already placed.
+    const submittedAt = new Date();
+    const keyRef = checked.orderKey ? db.collection(BRICK_ORDER_KEYS).doc(checked.orderKey) : null;
+    let order;
+    let ref;
+    let repeat = null;
+    for (let attempt = 0; ; attempt++) {
+      order = { ...checked.value, orderNumber: brickOrderNumber(randomBytes(5)) };
+      ref = db.collection(BRICK_ORDERS).doc(order.orderNumber);
+      try {
+        repeat = await db.runTransaction(async (tx) => {
+          if (keyRef) {
+            const keySnap = await tx.get(keyRef);
+            if (keySnap.exists) return keySnap.data();
+            tx.create(keyRef, { orderNumber: order.orderNumber, total: order.total, createdAt: Timestamp.fromDate(submittedAt) });
+          }
+          tx.create(ref, {
+            ...order,
+            status: 'new',
+            staffNote: '',
+            createdAt: Timestamp.fromDate(submittedAt),
+            ipHash,
+            emailStatus: 'pending',
+          });
+          return null;
+        });
+        break;
+      } catch (err) {
+        // 6 = ALREADY_EXISTS: the order number was taken; draw another.
+        if (err?.code !== 6 || attempt >= 4) throw err;
+      }
+    }
+    if (repeat) {
+      const prior = await db.collection(BRICK_ORDERS).doc(repeat.orderNumber).get();
+      return {
+        ok: true,
+        orderNumber: repeat.orderNumber,
+        total: repeat.total,
+        emailed: prior.exists && ['sent', 'staff_failed'].includes(prior.data().emailStatus),
+      };
+    }
+
+    // The order is saved; a failed email must not tell the buyer it wasn't.
+    // The page shows the order number and payment steps either way, and says
+    // so only if the BUYER's copy failed; a failed staff notice is logged and
+    // recorded for the Bricks tab.
+    const send = async (label, mail) => {
+      try {
+        const { error } = await new Resend(RESEND_API_KEY.value()).emails.send({
+          from: mail.from,
+          to: mail.to,
+          replyTo: mail.replyTo,
+          subject: mail.subject,
+          html: mail.html,
+        });
+        if (error) throw new Error(error.message || 'Resend rejected the message');
+        return true;
+      } catch (err) {
+        console.error(`submitBrickOrder(${ref.id}): ${label} email NOT sent`, err);
+        return false;
+      }
+    };
+    const [buyerOk, staffOk] = await Promise.all([
+      send('buyer', buildBrickConfirmationEmail(order)),
+      send('staff', buildBrickStaffEmail(order, submittedAt)),
+    ]);
+    const emailStatus = buyerOk ? (staffOk ? 'sent' : 'staff_failed') : staffOk ? 'buyer_failed' : 'failed';
+    await ref.update({ emailStatus }).catch(() => {});
+
+    return { ok: true, orderNumber: order.orderNumber, total: order.total, emailed: buyerOk };
   }
 );

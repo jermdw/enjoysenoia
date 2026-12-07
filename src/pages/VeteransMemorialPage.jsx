@@ -1,5 +1,6 @@
 import React from 'react';
 import { Award, Heart, Mail, Flag, Download } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import SEO from '../components/common/SEO';
 import { webflowAsset } from '../utils/webflowAsset';
 
@@ -73,16 +74,25 @@ export default function VeteransMemorialPage() {
                 Commemorative Brick Program
               </h2>
               <p>
-                Honor a veteran with a brick at the Senoia Veterans Memorial. Download the Veterans Memorial Brick Order Form, complete it, and follow the instructions on the form to place your order.
+                Honor a veteran with an engraved brick at the Senoia Veterans Memorial. Standard bricks (3 lines) are $250 and large bricks (6 lines, with an optional service symbol) are $500. Order online and pay by card through Caring Communities Foundation, or download the paper form to mail with a check.
               </p>
-              <a
-                href="/documents/veterans-memorial-brick-order-form.pdf"
-                download
-                className="inline-flex items-center px-6 py-3 rounded-xl bg-senoia-red hover:bg-senoia-darkred text-white text-sm font-semibold shadow-xs transition-colors"
-              >
-                <Download className="mr-2 w-4 h-4" />
-                <span>Download Brick Order Form (PDF)</span>
-              </a>
+              <div className="flex flex-wrap items-center gap-3">
+                <Link
+                  to="/veterans-memorial-bricks"
+                  className="inline-flex items-center px-6 py-3 rounded-xl bg-senoia-red hover:bg-senoia-darkred text-white text-sm font-semibold shadow-xs transition-colors"
+                >
+                  <Flag className="mr-2 w-4 h-4" />
+                  <span>Order a Brick Online</span>
+                </Link>
+                <a
+                  href="/documents/veterans-memorial-brick-order-form.pdf"
+                  download
+                  className="inline-flex items-center px-6 py-3 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-stone-800 text-sm font-semibold shadow-xs transition-colors"
+                >
+                  <Download className="mr-2 w-4 h-4" />
+                  <span>Download Order Form (PDF)</span>
+                </a>
+              </div>
             </div>
 
             <div className="pt-4 border-t border-stone-100 flex flex-wrap items-center justify-between gap-4">

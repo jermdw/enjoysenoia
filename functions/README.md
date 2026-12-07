@@ -106,9 +106,11 @@ somebody might close):
 5. **Share the folder** with Melissa and whoever else needs the logos.
 6. **Store the secrets** the script printed (the CLI prompts for each value):
    `firebase functions:secrets:set DRIVE_CLIENT_ID --project enjoysenoia`, and
-   the same for `DRIVE_CLIENT_SECRET` and `DRIVE_REFRESH_TOKEN`.
+   the same for `DRIVE_CLIENT_SECRET`, `DRIVE_REFRESH_TOKEN` and the folder ID,
+   `DRIVE_SPONSOR_FOLDER_ID`. The folder ID is a secret rather than a deploy
+   parameter so no deploy ever asks for it (or can blank it).
 7. **Deploy.** `firebase deploy --only functions --project enjoysenoia`. It asks
-   for `SPONSOR_LOGO_FOLDER_ID` the first time (or put it in `functions/.env`).
+   for nothing; every value is already in Secret Manager.
    Functions are not deployed by CI, so merging the site change alone leaves the
    page showing "we could not save your logo" until this is done.
 8. **Ticket Tailor.** In each event's confirmation email add something like:
@@ -224,8 +226,7 @@ exist. Until cars exist, the page says bidding opens soon and hides the form.
    **Don't skip this:** with a wrong ID, or a key that hides personal data,
    every real ticket holder is emailed "we couldn't find your tickets".
 3. Rules and the three functions, from an owner's machine (a new
-   `defineSecret` has to be bound to the runtime account once, see below). It
-   may ask for `SPONSOR_LOGO_FOLDER_ID`:
+   `defineSecret` has to be bound to the runtime account once, see below):
    `firebase deploy --only firestore:rules,functions:requestAuctionLink,functions:getAuctionBidder,functions:placeAuctionBid --project enjoysenoia`.
    Later deploys can use the workflow.
 4. Merge the PR (Hosting: the page, the Christmas promo, the listing link).
@@ -301,11 +302,10 @@ One-time setup (project owner):
    uses that branch's copy of the workflow, so the `if:` in the file can't stop
    it; only this rule keeps the key away from unmerged code. To make every run
    wait for a yes, also add yourself as a required reviewer. Then add the key
-   and the folder ID.
+   (the only value the workflow needs; the folder ID lives in Secret Manager).
    `gh` reads the key from the file, so it never reaches your shell history:
 
    ```bash
    gcloud iam service-accounts keys create key.json --iam-account "$SA"
    gh secret set FIREBASE_BACKEND_SERVICE_ACCOUNT --env backend < key.json && rm key.json
-   gh variable set SPONSOR_LOGO_FOLDER_ID --env backend --body '<folder ID>'
    ```
