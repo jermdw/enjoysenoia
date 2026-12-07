@@ -106,6 +106,7 @@ import {
 } from './auction.js';
 import {
   ORDERS as BRICK_ORDERS,
+  ORDER_KEYS as BRICK_ORDER_KEYS,
   buildBrickConfirmationEmail,
   buildBrickStaffEmail,
   orderNumber as brickOrderNumber,
@@ -921,36 +922,55 @@ export const submitBrickOrder = onCall(
     }
 
     // The order number is the document id, so create() refuses a collision
-    // and we draw again rather than overwrite someone's order.
+    // and we draw again rather than overwrite someone's order. The page's
+    // order key is recorded in the same transaction: pressing Place order
+    // again after a lost response returns the order already placed.
     const submittedAt = new Date();
+    const keyRef = checked.orderKey ? db.collection(BRICK_ORDER_KEYS).doc(checked.orderKey) : null;
     let order;
     let ref;
+    let repeat = null;
     for (let attempt = 0; ; attempt++) {
       order = { ...checked.value, orderNumber: brickOrderNumber(randomBytes(5)) };
       ref = db.collection(BRICK_ORDERS).doc(order.orderNumber);
       try {
-        await ref.create({
-          ...order,
-          status: 'new',
-          staffNote: '',
-          createdAt: Timestamp.fromDate(submittedAt),
-          ipHash,
-          emailStatus: 'pending',
+        repeat = await db.runTransaction(async (tx) => {
+          if (keyRef) {
+            const keySnap = await tx.get(keyRef);
+            if (keySnap.exists) return keySnap.data();
+            tx.create(keyRef, { orderNumber: order.orderNumber, total: order.total, createdAt: Timestamp.fromDate(submittedAt) });
+          }
+          tx.create(ref, {
+            ...order,
+            status: 'new',
+            staffNote: '',
+            createdAt: Timestamp.fromDate(submittedAt),
+            ipHash,
+            emailStatus: 'pending',
+          });
+          return null;
         });
         break;
       } catch (err) {
-        // 6 = ALREADY_EXISTS
+        // 6 = ALREADY_EXISTS: the order number was taken; draw another.
         if (err?.code !== 6 || attempt >= 4) throw err;
       }
     }
+    if (repeat) {
+      const prior = await db.collection(BRICK_ORDERS).doc(repeat.orderNumber).get();
+      return {
+        ok: true,
+        orderNumber: repeat.orderNumber,
+        total: repeat.total,
+        emailed: prior.exists && ['sent', 'staff_failed'].includes(prior.data().emailStatus),
+      };
+    }
 
     // The order is saved; a failed email must not tell the buyer it wasn't.
-    // The page shows the order number and payment steps either way.
-    let emailStatus = 'sent';
-    for (const [label, mail] of [
-      ['buyer', buildBrickConfirmationEmail(order)],
-      ['staff', buildBrickStaffEmail(order, submittedAt)],
-    ]) {
+    // The page shows the order number and payment steps either way, and says
+    // so only if the BUYER's copy failed; a failed staff notice is logged and
+    // recorded for the Bricks tab.
+    const send = async (label, mail) => {
       try {
         const { error } = await new Resend(RESEND_API_KEY.value()).emails.send({
           from: mail.from,
@@ -960,13 +980,19 @@ export const submitBrickOrder = onCall(
           html: mail.html,
         });
         if (error) throw new Error(error.message || 'Resend rejected the message');
+        return true;
       } catch (err) {
         console.error(`submitBrickOrder(${ref.id}): ${label} email NOT sent`, err);
-        emailStatus = 'failed';
+        return false;
       }
-    }
+    };
+    const [buyerOk, staffOk] = await Promise.all([
+      send('buyer', buildBrickConfirmationEmail(order)),
+      send('staff', buildBrickStaffEmail(order, submittedAt)),
+    ]);
+    const emailStatus = buyerOk ? (staffOk ? 'sent' : 'staff_failed') : staffOk ? 'buyer_failed' : 'failed';
     await ref.update({ emailStatus }).catch(() => {});
 
-    return { ok: true, orderNumber: order.orderNumber, total: order.total, emailed: emailStatus === 'sent' };
+    return { ok: true, orderNumber: order.orderNumber, total: order.total, emailed: buyerOk };
   }
 );

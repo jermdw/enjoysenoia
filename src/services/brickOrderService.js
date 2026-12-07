@@ -72,19 +72,51 @@ const ENGRAVABLE_RE = /^[\x20-\x7E]*$/;
 
 export const money = (n) => `$${Number(n).toLocaleString('en-US')}`;
 
-/** Straightens smart punctuation from phone keyboards, as the server does. */
+// Same as plainLine in functions/brickOrder.js.
+// Letters that NFD does not split into a base letter plus an accent.
+const LETTER_MAP = {
+  '\u00DF': 'ss', '\u1E9E': 'SS', '\u00C6': 'AE', '\u00E6': 'ae', '\u0152': 'OE', '\u0153': 'oe',
+  '\u00D8': 'O', '\u00F8': 'o', '\u0141': 'L', '\u0142': 'l', '\u0110': 'D', '\u0111': 'd',
+  '\u00D0': 'D', '\u00F0': 'd', '\u00DE': 'TH', '\u00FE': 'th', '\u0131': 'i',
+};
+
+/**
+ * Straightens smart punctuation, turns accented letters into plain ones
+ * (an accented name comes out as plain JOSE MUNOZ, which the engraver can cut) and maps
+ * whitespace to spaces. Callers trim.
+ */
 export function normalizeLine(v) {
   return (typeof v === 'string' ? v : '')
     .replace(/[\u2018\u2019\u02BC]/g, "'")
     .replace(/[\u201C\u201D]/g, '"')
     .replace(/[\u2013\u2014]/g, '-')
     .replace(/\u2026/g, '...')
+    .replace(/[\u00DF\u1E9E\u00C6\u00E6\u0152\u0153\u00D8\u00F8\u0141\u0142\u0110\u0111\u00D0\u00F0\u00DE\u00FE\u0131]/g, (c) => LETTER_MAP[c])
+    .normalize('NFD')
+    .replace(/[\u0300-\u036F]/g, '')
     .replace(/\s/g, ' ');
 }
 
 export const newBrick = (size = 'standard') => ({ size, lines: Array(SIZES.large.lines).fill(''), symbol: '' });
 
 export const orderTotal = (bricks) => bricks.reduce((sum, b) => sum + (SIZES[b.size]?.price ?? 0), 0);
+
+/** The engraving as it will be cut: the size's number of lines, plain and trimmed. */
+export const engravedLines = (b) =>
+  Array.from({ length: SIZES[b.size].lines }, (_, n) => normalizeLine(b.lines?.[n] ?? '').trim());
+
+/** One brick's problem, or '' if it can be engraved. Shared by the order page and the admin edit. */
+export function brickError(b) {
+  const lines = engravedLines(b);
+  const symbol = b.size === 'large' ? (b.symbol || '').trim() : '';
+  const bad = lines.findIndex((l) => l.length > LINE_MAX);
+  const odd = lines.findIndex((l) => !ENGRAVABLE_RE.test(l));
+  if (lines.every((l) => l === '') && !symbol) return 'Please enter the engraving for this brick.';
+  if (bad >= 0) return `Line ${bad + 1} is over ${LINE_MAX} characters.`;
+  if (odd >= 0) return `Line ${odd + 1} has a character that cannot be engraved. Please use letters, numbers and common punctuation.`;
+  if (symbol.length > LIMITS.symbolMax) return 'Please describe the symbol more briefly.';
+  return '';
+}
 
 /** Returns a map of field -> message (bricks as brick0, brick1, ...); empty means valid. */
 export function validateBrickOrder(v) {
@@ -93,14 +125,8 @@ export function validateBrickOrder(v) {
   if (v.bricks.length === 0) errors.bricks = 'Please add at least one brick.';
   if (v.bricks.length > MAX_BRICKS) errors.bricks = `Please order up to ${MAX_BRICKS} bricks at a time.`;
   v.bricks.forEach((b, i) => {
-    const lines = b.lines.slice(0, SIZES[b.size].lines).map((l) => normalizeLine(l).trim());
-    const bad = lines.findIndex((l) => l.length > LINE_MAX);
-    const odd = lines.findIndex((l) => !ENGRAVABLE_RE.test(l));
-    if (lines.every((l) => l === '')) errors[`brick${i}`] = 'Please enter the engraving for this brick.';
-    else if (bad >= 0) errors[`brick${i}`] = `Line ${bad + 1} is over ${LINE_MAX} characters.`;
-    else if (odd >= 0) {
-      errors[`brick${i}`] = `Line ${odd + 1} has a character that cannot be engraved. Please use letters, numbers and common punctuation.`;
-    }
+    const message = brickError(b);
+    if (message) errors[`brick${i}`] = message;
   });
   if (t(v.name).length < 2) errors.name = 'Please enter your name.';
   if (!EMAIL_RE.test(t(v.email))) errors.email = 'Please enter a valid email address.';
@@ -130,11 +156,7 @@ export async function submitBrickOrder(v) {
   const t = (s) => (s || '').trim();
   try {
     const res = await call({
-      bricks: v.bricks.map((b) => ({
-        size: b.size,
-        lines: b.lines.slice(0, SIZES[b.size].lines).map((l) => normalizeLine(l).trim()),
-        symbol: b.size === 'large' ? t(b.symbol) : '',
-      })),
+      bricks: v.bricks.map((b) => ({ size: b.size, lines: engravedLines(b), symbol: b.size === 'large' ? t(b.symbol) : '' })),
       name: t(v.name),
       email: t(v.email),
       phone: t(v.phone),
@@ -147,6 +169,7 @@ export async function submitBrickOrder(v) {
       paymentMethod: v.paymentMethod,
       note: t(v.note),
       website: v.website || '',
+      orderKey: v.orderKey,
       elapsedMs: v.elapsedMs,
     });
     return res.data;
@@ -166,6 +189,22 @@ export function watchBrickOrders(onData, onError) {
     (snap) => onData(snap.docs.map((d) => ({ id: d.id, ...d.data() }))),
     onError
   );
+}
+
+/**
+ * Staff correction to the engraving (a typo the buyer reports, say). Sizes
+ * can't change, so the total can't either; firestore.rules checks each line.
+ * Returns '' or the first brick's problem.
+ */
+export async function updateBrickEngraving(id, bricks, byEmail) {
+  const problem = bricks.map(brickError).find(Boolean);
+  if (problem) return problem;
+  await updateDoc(doc(db, ORDERS, id), {
+    bricks: bricks.map((b) => ({ size: b.size, lines: engravedLines(b), symbol: b.size === 'large' ? (b.symbol || '').trim() : '' })),
+    engravingEditedAt: serverTimestamp(),
+    engravingEditedBy: byEmail || '',
+  });
+  return '';
 }
 
 export function updateBrickOrder(id, { status, staffNote }, byEmail) {

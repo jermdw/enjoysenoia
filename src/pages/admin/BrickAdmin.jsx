@@ -1,13 +1,16 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ChevronDown, ChevronRight, Download, ExternalLink } from 'lucide-react';
+import { ChevronDown, ChevronRight, Download, ExternalLink, Pencil } from 'lucide-react';
 import {
   CCF_DONATE_URL,
   CERTIFICATES,
+  LINE_MAX,
   PAYMENT_METHODS,
   SIZES,
   STATUSES,
   brickOrdersCsv,
   money,
+  normalizeLine,
+  updateBrickEngraving,
   updateBrickOrder,
   watchBrickOrders,
 } from '../../services/brickOrderService';
@@ -25,6 +28,12 @@ function downloadCsv(filename, csv) {
   URL.revokeObjectURL(url);
 }
 
+const EMAIL_PROBLEMS = {
+  failed: 'Neither the buyer confirmation nor the staff notice was sent',
+  buyer_failed: 'The buyer confirmation was not sent; email them the order details',
+  staff_failed: 'The staff notice to info@ was not sent (the buyer got theirs)',
+};
+
 const STATUS_STYLES = {
   new: 'bg-amber-100 text-amber-800',
   paid: 'bg-emerald-100 text-emerald-800',
@@ -32,6 +41,87 @@ const STATUS_STYLES = {
   installed: 'bg-stone-200 text-stone-800',
   cancelled: 'bg-red-100 text-red-700',
 };
+
+/** Line inputs for correcting one order's engraving; sizes are fixed. */
+function EngravingEditor({ order, adminEmail, onDone }) {
+  const [draft, setDraft] = useState(() =>
+    (order.bricks || []).map((b) => ({
+      ...b,
+      lines: Array.from({ length: SIZES[b.size]?.lines ?? 3 }, (_, n) => b.lines?.[n] ?? ''),
+      symbol: b.symbol || '',
+    }))
+  );
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const set = (i, patch) => setDraft((d) => d.map((b, k) => (k === i ? { ...b, ...patch } : b)));
+
+  const save = async () => {
+    setSaving(true);
+    setError('');
+    try {
+      const problem = await updateBrickEngraving(order.id, draft, adminEmail);
+      if (problem) setError(problem);
+      else onDone();
+    } catch (err) {
+      console.warn('Engraving update failed:', err);
+      setError('Could not save the engraving. Please try again.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="space-y-4" onClick={(e) => e.stopPropagation()}>
+      {draft.map((b, i) => (
+        <div key={i} className="space-y-1.5 rounded-lg border border-stone-200 bg-white p-3">
+          <p className="text-xs font-semibold text-stone-600">Brick {i + 1}: {SIZES[b.size]?.label}</p>
+          {b.lines.map((line, n) => {
+            const len = normalizeLine(line).trim().length;
+            return (
+              <div key={n} className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={line}
+                  aria-label={`Brick ${i + 1} line ${n + 1}`}
+                  onChange={(e) => set(i, { lines: b.lines.map((l, m) => (m === n ? e.target.value : l)) })}
+                  className={`w-full rounded border px-2 py-1 font-mono text-xs ${len > LINE_MAX ? 'border-red-400' : 'border-stone-300'}`}
+                />
+                <span className={`w-10 text-right text-[11px] tabular-nums ${len > LINE_MAX ? 'text-red-600 font-bold' : 'text-stone-500'}`}>
+                  {len}/{LINE_MAX}
+                </span>
+              </div>
+            );
+          })}
+          {b.size === 'large' && (
+            <input
+              type="text"
+              value={b.symbol}
+              placeholder="Symbol (optional)"
+              aria-label={`Brick ${i + 1} symbol`}
+              onChange={(e) => set(i, { symbol: e.target.value })}
+              className="w-full rounded border border-stone-300 px-2 py-1 text-xs"
+            />
+          )}
+        </div>
+      ))}
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          disabled={saving}
+          onClick={save}
+          className="rounded-lg bg-senoia-red px-4 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+        >
+          {saving ? 'Saving\u2026' : 'Save engraving'}
+        </button>
+        <button type="button" onClick={onDone} className="text-xs font-semibold text-stone-600 hover:underline">
+          Cancel
+        </button>
+        {error && <span className="text-xs text-red-700">{error}</span>}
+      </div>
+      <p className="text-[11px] text-stone-500">The buyer is not emailed about the change; let them know if it matters.</p>
+    </div>
+  );
+}
 
 const fmtDate = (ts) => (ts?.toDate ? ts.toDate().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '');
 
@@ -41,6 +131,7 @@ function OrderRow({ order, adminEmail }) {
   const [note, setNote] = useState(order.staffNote || '');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [editing, setEditing] = useState(false);
   const dirty = status !== order.status || note !== (order.staffNote || '');
 
   useEffect(() => {
@@ -86,6 +177,10 @@ function OrderRow({ order, adminEmail }) {
           <td colSpan={7} className="p-4 sm:p-6">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 text-sm text-stone-700">
               <div className="space-y-4">
+                {editing ? (
+                  <EngravingEditor order={order} adminEmail={adminEmail} onDone={() => setEditing(false)} />
+                ) : (
+                <>
                 {(order.bricks || []).map((b, i) => (
                   <div key={i} className="space-y-1">
                     <p className="text-xs font-semibold text-stone-600">
@@ -97,6 +192,25 @@ function OrderRow({ order, adminEmail }) {
                     {b.symbol && <p className="text-xs">Symbol requested: {b.symbol}</p>}
                   </div>
                 ))}
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setEditing(true);
+                    }}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-senoia-red hover:underline"
+                  >
+                    <Pencil className="w-3.5 h-3.5" /> Correct the engraving
+                  </button>
+                  {order.engravingEditedBy && (
+                    <span className="text-[11px] text-stone-500">
+                      Edited by {order.engravingEditedBy}, {fmtDate(order.engravingEditedAt)}
+                    </span>
+                  )}
+                </div>
+                </>
+                )}
               </div>
               <div className="space-y-3">
                 <dl className="grid grid-cols-[110px_1fr] gap-x-3 gap-y-1 text-xs">
@@ -111,7 +225,7 @@ function OrderRow({ order, adminEmail }) {
                   <dt className="font-semibold">Paying by</dt>
                   <dd>{PAYMENT_METHODS[order.paymentMethod] || order.paymentMethod}</dd>
                   {order.note && (<><dt className="font-semibold">Buyer note</dt><dd className="whitespace-pre-wrap">{order.note}</dd></>)}
-                  {order.emailStatus === 'failed' && (<><dt className="font-semibold text-red-700">Email</dt><dd className="text-red-700">Confirmation email failed to send</dd></>)}
+                  {EMAIL_PROBLEMS[order.emailStatus] && (<><dt className="font-semibold text-red-700">Email</dt><dd className="text-red-700">{EMAIL_PROBLEMS[order.emailStatus]}</dd></>)}
                   {order.statusUpdatedBy && (<><dt className="font-semibold">Last change</dt><dd>{order.statusUpdatedBy}, {fmtDate(order.statusUpdatedAt)}</dd></>)}
                 </dl>
                 <div className="space-y-2 rounded-lg border border-stone-200 bg-white p-3" onClick={(e) => e.stopPropagation()}>

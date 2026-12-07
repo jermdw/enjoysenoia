@@ -36,6 +36,15 @@ const EMPTY = {
   website: '',
 };
 
+/**
+ * One key per order being placed. Pressing Place order again after a network
+ * error resends the same key, so the server returns the order it already took
+ * instead of creating a duplicate. A new key only for "Order another brick".
+ */
+const newOrderKey = () =>
+  globalThis.crypto?.randomUUID?.() ||
+  Array.from({ length: 32 }, () => Math.floor(Math.random() * 16).toString(16)).join('');
+
 const inputClass = (invalid) =>
   `w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-senoia-red/40 ${
     invalid ? 'border-red-400' : 'border-stone-300'
@@ -171,7 +180,7 @@ function Confirmation({ result, paymentMethod, email, onAnother }) {
  * Foundation's donation page (or by check or cash), never on this site.
  */
 export default function BrickOrderPage() {
-  const [values, setValues] = useState(EMPTY);
+  const [values, setValues] = useState(() => ({ ...EMPTY, orderKey: newOrderKey() }));
   const [errors, setErrors] = useState({});
   const [status, setStatus] = useState('idle'); // idle | sending | done | error
   const [message, setMessage] = useState('');
@@ -279,7 +288,7 @@ export default function BrickOrderPage() {
             paymentMethod={values.paymentMethod}
             email={values.email.trim()}
             onAnother={() => {
-              setValues(EMPTY);
+              setValues({ ...EMPTY, orderKey: newOrderKey() });
               setResult(null);
               setStatus('idle');
               openedAt.current = Date.now();
@@ -374,7 +383,10 @@ export default function BrickOrderPage() {
                           placeholder="e.g. U.S. Army emblem, star, flag"
                           className={inputClass(false)}
                         />
-                        <p className="text-xs text-stone-500">Subject to approval. Intricate artwork may not reproduce well.</p>
+                        <p className="text-xs text-stone-500">
+                          Subject to approval. Intricate artwork may not reproduce well. A large brick can carry a symbol
+                          with no text.
+                        </p>
                       </div>
                     )}
 

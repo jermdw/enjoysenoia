@@ -126,3 +126,27 @@ test('the staff notice goes to the shared inbox and escapes what the buyer typed
   assert.doesNotMatch(mail.subject, /[\r\n]/);
   assert.match(mail.subject, /2 bricks, \$750/);
 });
+
+test('accented letters are engraved as plain ones instead of refused', () => {
+  const r = validateBrickOrder({
+    ...valid,
+    bricks: [{ size: 'standard', lines: ['JOSÉ MUÑOZ', 'François Østgård', 'Straße'] }],
+  });
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.value.bricks[0].lines, ['JOSE MUNOZ', 'Francois Ostgard', 'Strasse']);
+  // Length is counted after the change: 20 accented letters still fit.
+  assert.equal(validateBrickOrder({ ...valid, bricks: [{ size: 'standard', lines: ['É'.repeat(20)] }] }).ok, true);
+});
+
+test('a large brick may be a symbol alone; a standard brick may not be blank', () => {
+  const sym = validateBrickOrder({ ...valid, bricks: [{ size: 'large', lines: [], symbol: 'U.S. Navy anchor' }] });
+  assert.equal(sym.ok, true);
+  assert.equal(sym.value.bricks[0].lines.every((l) => l === ''), true);
+  assert.ok(validateBrickOrder({ ...valid, bricks: [{ size: 'standard', lines: [], symbol: 'Anchor' }] }).errors.brick0);
+});
+
+test('a well-formed order key is passed through; anything else is dropped', () => {
+  assert.equal(validateBrickOrder({ ...valid, orderKey: '0b7c1e2a-4d5f-4a7b-9c3d-2e1f0a9b8c7d' }).orderKey, '0b7c1e2a-4d5f-4a7b-9c3d-2e1f0a9b8c7d');
+  assert.equal(validateBrickOrder({ ...valid, orderKey: '../../x' }).orderKey, null);
+  assert.equal(validateBrickOrder(valid).orderKey, null);
+});

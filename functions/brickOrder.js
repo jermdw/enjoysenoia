@@ -64,15 +64,33 @@ const ORDER_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
 const str = (v) => (typeof v === 'string' ? v.trim() : '');
 
-/** Straightens smart punctuation and trims; inner spacing is kept as typed. */
-export function normalizeLine(v) {
+// Letters that NFD does not split into a base letter plus an accent.
+const LETTER_MAP = {
+  '\u00DF': 'ss', '\u1E9E': 'SS', '\u00C6': 'AE', '\u00E6': 'ae', '\u0152': 'OE', '\u0153': 'oe',
+  '\u00D8': 'O', '\u00F8': 'o', '\u0141': 'L', '\u0142': 'l', '\u0110': 'D', '\u0111': 'd',
+  '\u00D0': 'D', '\u00F0': 'd', '\u00DE': 'TH', '\u00FE': 'th', '\u0131': 'i',
+};
+
+/**
+ * Straightens smart punctuation, turns accented letters into plain ones
+ * (an accented name comes out as plain JOSE MUNOZ, which the engraver can cut) and maps
+ * whitespace to spaces. Trimming is left to the caller.
+ */
+function plainLine(v) {
   return (typeof v === 'string' ? v : '')
     .replace(/[\u2018\u2019\u02BC]/g, "'")
     .replace(/[\u201C\u201D]/g, '"')
     .replace(/[\u2013\u2014]/g, '-')
     .replace(/\u2026/g, '...')
-    .replace(/\s/g, ' ')
-    .trim();
+    .replace(/[\u00DF\u1E9E\u00C6\u00E6\u0152\u0153\u00D8\u00F8\u0141\u0142\u0110\u0111\u00D0\u00F0\u00DE\u00FE\u0131]/g, (c) => LETTER_MAP[c])
+    .normalize('NFD')
+    .replace(/[\u0300-\u036F]/g, '')
+    .replace(/\s/g, ' ');
+}
+
+/** What gets engraved: plain, trimmed. */
+export function normalizeLine(v) {
+  return plainLine(v).trim();
 }
 
 /** `bytes` are random bytes (one per character); returns e.g. BRK-4F7K2. */
@@ -83,6 +101,15 @@ export function orderNumber(bytes) {
 }
 
 export const ORDER_NUMBER_RE = /^BRK-[A-Z2-9]{5}$/;
+
+/**
+ * The page sends one random key per order it is placing, and resends the same
+ * key if the buyer presses Place order again after a network error. The
+ * function records each key, so a retry returns the order already placed
+ * instead of creating a second one.
+ */
+export const ORDER_KEYS = 'brick_order_keys';
+export const ORDER_KEY_RE = /^[A-Za-z0-9-]{16,64}$/;
 
 export function orderTotal(bricks) {
   return bricks.reduce((sum, b) => sum + (SIZES[b.size]?.price ?? 0), 0);
@@ -112,14 +139,15 @@ function validateBrick(raw, i, errors) {
       return null;
     }
   }
-  if (lines.every((l) => l === '')) {
-    errors[`brick${i}`] = 'Please enter the engraving for this brick.';
-    return null;
-  }
   // Only a large brick may carry a symbol; a standard brick's is dropped.
   const symbol = size === 'large' ? str(b.symbol) : '';
   if (symbol.length > LIMITS.symbolMax) {
     errors[`brick${i}`] = 'Please describe the symbol more briefly.';
+    return null;
+  }
+  // A large brick may be a symbol alone; anything else needs some text.
+  if (lines.every((l) => l === '') && !symbol) {
+    errors[`brick${i}`] = 'Please enter the engraving for this brick.';
     return null;
   }
   return { size, lines, symbol };
@@ -154,6 +182,7 @@ export function validateBrickOrder(input) {
     paymentMethod: PAYMENT_METHODS[raw.paymentMethod] ? raw.paymentMethod : null,
     note: str(raw.note),
   };
+  const orderKey = typeof raw.orderKey === 'string' && ORDER_KEY_RE.test(raw.orderKey) ? raw.orderKey : null;
 
   if (value.name.length < 2) errors.name = 'Please enter your name.';
   else if (value.name.length > LIMITS.nameMax) errors.name = 'That name is too long.';
@@ -176,7 +205,7 @@ export function validateBrickOrder(input) {
   if (value.note.length > LIMITS.noteMax) errors.note = `Please keep this under ${LIMITS.noteMax} characters.`;
 
   if (Object.keys(errors).length > 0) return { ok: false, errors };
-  return { ok: true, value: { ...value, bricks, total: orderTotal(bricks) } };
+  return { ok: true, value: { ...value, bricks, total: orderTotal(bricks) }, orderKey };
 }
 
 /** A header value must be one line: a CR/LF in a name could inject headers. */
@@ -187,7 +216,7 @@ const money = (n) => `$${Number(n).toLocaleString('en-US')}`;
 const wrap = (inner) => `
 <div style="font-family: Georgia, serif; max-width: 560px; margin: 0 auto; color: #2c2c2c;">
   <h2 style="color: #8B6914;">Enjoy Senoia</h2>
-  <p style="margin: 0; color: #888; font-size: 13px;">Senoia Veterans Memorial · A project of Caring Communities Foundation</p>
+  <p style="margin: 0; color: #888; font-size: 13px;">Senoia Veterans Memorial \u00B7 A project of Caring Communities Foundation</p>
   ${inner}
 </div>`.trim();
 

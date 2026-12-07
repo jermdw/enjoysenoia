@@ -347,6 +347,30 @@ await check('admin may NOT change the engraving',
   () => assertFails(updateDoc(doc(admin, 'brick_orders/BRK-ABCDE'), { bricks: [] })));
 await check('admin may NOT change the total',
   () => assertFails(updateDoc(doc(admin, 'brick_orders/BRK-ABCDE'), { status: 'paid', total: 1 })));
+await check('admin MAY correct a brick\'s engraving',
+  () => assertSucceeds(updateDoc(doc(admin, 'brick_orders/BRK-ABCDE'), {
+    bricks: [{ size: 'standard', lines: ['SGT JOHN A. MILLER', 'U.S. ARMY', '1968 - 1972'], symbol: '' }],
+    engravingEditedAt: serverTimestamp(), engravingEditedBy: 'jermdw@gmail.com',
+  })));
+await env.withSecurityRulesDisabled(async (ctx) => {
+  const big = Array.from({ length: 10 }, () => ({ size: 'large', lines: ['A', 'B', 'C', 'D', 'E', 'F'], symbol: 'Star' }));
+  await setDoc(doc(ctx.firestore(), 'brick_orders/BRK-BIGGG'), { ...brickOrder(), orderNumber: 'BRK-BIGGG', total: 5000, bricks: big });
+});
+await check('admin MAY correct the engraving on a 10-brick order',
+  () => assertSucceeds(updateDoc(doc(admin, 'brick_orders/BRK-BIGGG'), {
+    bricks: Array.from({ length: 10 }, (_, i) => ({ size: 'large', lines: [`LINE ${i}`, 'X'.repeat(20), '', '', '', ''], symbol: '' })),
+  })));
+await check('admin may NOT add or remove a brick',
+  () => assertFails(updateDoc(doc(admin, 'brick_orders/BRK-ABCDE'), {
+    bricks: [{ size: 'standard', lines: ['A', '', ''], symbol: '' }, { size: 'standard', lines: ['B', '', ''], symbol: '' }],
+  })));
+await check('admin may NOT change the buyer\'s email',
+  () => assertFails(updateDoc(doc(admin, 'brick_orders/BRK-ABCDE'), { email: 'other@example.com' })));
+await env.withSecurityRulesDisabled(async (ctx) => {
+  await setDoc(doc(ctx.firestore(), 'brick_order_keys/k1'), { orderNumber: 'BRK-ABCDE' });
+});
+await check('admin may NOT read a brick order retry key',
+  () => assertFails(getDoc(doc(admin, 'brick_order_keys/k1'))));
 await check('admin may NOT delete a brick order',
   () => assertFails(deleteDoc(doc(admin, 'brick_orders/BRK-ABCDE'))));
 

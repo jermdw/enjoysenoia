@@ -278,19 +278,32 @@ service cloud.firestore {
      * brick_orders/{orderNumber}   the buyer's details, the engraving and the
      *                              server-computed total, plus status/staffNote.
      *
+     * brick_order_keys/{key}       retry keys (see brickOrder.js); no rules
+     *                              block, so no browser can read or write them.
+     *
      * Written only by the submitBrickOrder function (Admin SDK). Staff move an
-     * order through new -> paid -> engraving -> installed (or cancelled) and
-     * keep a note; nothing the buyer entered can be changed from a browser,
-     * so the engraving staff send off is the one the buyer was emailed.
+     * order through new -> paid -> engraving -> installed (or cancelled), keep
+     * a note, and may correct a brick's lines or symbol (the admin page keeps
+     * each brick's size, so the total stays right). The buyer's contact
+     * details and total are fixed.
      */
     match /brick_orders/{orderNumber} {
       allow read: if isAdmin();
       allow update: if isAdmin()
         && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['status', 'staffNote', 'statusUpdatedAt', 'statusUpdatedBy'])
+             .hasOnly(['status', 'staffNote', 'statusUpdatedAt', 'statusUpdatedBy',
+                       'bricks', 'engravingEditedAt', 'engravingEditedBy'])
         && request.resource.data.status in ['new', 'paid', 'engraving', 'installed', 'cancelled']
         && request.resource.data.staffNote is string
-        && request.resource.data.staffNote.size() <= 2000;
+        && request.resource.data.staffNote.size() <= 2000
+        // A staff correction keeps the number of bricks. The 20-character and
+        // plain-ASCII checks on each line are made by the admin page
+        // (brickError in src/services/brickOrderService.js), not here: rules
+        // can't loop over up to 20 bricks within their 1000-expression limit
+        // (tried; it fails on a single brick).
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['bricks'])
+            || (request.resource.data.bricks is list
+                && request.resource.data.bricks.size() == resource.data.bricks.size()));
       allow create, delete: if false;
     }
 
