@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Building2, Search, Phone, Mail, MapPin, ExternalLink, Utensils, ShoppingBag, Scissors, Stethoscope, Landmark, BedDouble } from 'lucide-react';
 import SEO from '../components/common/SEO';
 import { getBusinesses, useContentOverrides } from '../services/dataService';
@@ -28,7 +28,12 @@ const CATEGORY_MAP = [
 ];
 
 export default function BusinessesPage() {
-  const [selectedCat, setSelectedCat] = useState('all');
+  // ?category=dining (home page shortcuts) opens the directory already filtered.
+  const [searchParams] = useSearchParams();
+  const [selectedCat, setSelectedCat] = useState(() => {
+    const wanted = searchParams.get('category');
+    return CATEGORY_MAP.some((c) => c.id === wanted) ? wanted : 'all';
+  });
   const [searchQuery, setSearchQuery] = useState('');
   useContentOverrides();
   const businesses = getBusinesses();

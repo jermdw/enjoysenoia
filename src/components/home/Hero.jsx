@@ -1,63 +1,125 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowDown, Calendar, MapPin } from 'lucide-react';
+import { ArrowRight, MapPin } from 'lucide-react';
+import { getEvents, getListedEvents, getEventSlug, useContentOverrides } from '../../services/dataService';
+import { eventBadge, eventWhen, sortComingUp } from '../../utils/eventDates';
+import EventLink from '../common/EventLink';
+import EventTicketButton from '../common/EventTicketButton';
 import { webflowAsset } from '../../utils/webflowAsset';
 
-export default function Hero() {
+const COMING_UP_COUNT = 4;
+
+function DateBlock({ event, featured }) {
+  const { top, big } = eventBadge(event);
   return (
-    <section className="relative h-[85vh] min-h-[550px] max-h-[850px] w-full flex items-center justify-center overflow-hidden bg-stone-900">
-      {/* Background Video */}
-      <video
-        autoPlay
-        loop
-        muted
-        playsInline
-        poster={webflowAsset('site/63591d0e6197414d4ebc7427_enjoysenoia-hero-r2-poster-00001.jpg')}
-        className="absolute inset-0 w-full h-full object-cover object-center opacity-70"
-      >
-        <source
-          src={webflowAsset('site/63591d0e6197414d4ebc7427_enjoysenoia-hero-r2-transcode.mp4')}
-          type="video/mp4"
-        />
-        <source
-          src={webflowAsset('site/63591d0e6197414d4ebc7427_enjoysenoia-hero-r2-transcode.webm')}
-          type="video/webm"
-        />
-      </video>
+    <span
+      className={`shrink-0 w-16 h-16 rounded-md flex flex-col items-center justify-center text-white leading-none ${featured ? 'bg-senoia-red' : 'bg-senoia-olive'}`}
+      aria-hidden="true"
+    >
+      <span className="text-[11px] font-bold tracking-widest uppercase">{top}</span>
+      <span className="font-serif text-xl mt-1">{big}</span>
+    </span>
+  );
+}
 
-      {/* Atmospheric Vignette Overlay */}
-      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-black/30 backdrop-blur-[0.5px]" />
+/**
+ * The top of the home page: what is on. The next listed event gets the big
+ * card, and "Coming up" lists what follows it, so nobody has to scroll or open
+ * a menu to find the calendar. With nothing scheduled it falls back to a plain
+ * welcome, so the page never leads with an empty box.
+ */
+export default function Hero() {
+  useContentOverrides();
+  const featured = sortComingUp(getListedEvents()).find((e) => !e.is_recurring);
+  const featuredSlug = featured && getEventSlug(featured);
+  // The list includes events folded under an umbrella listing (the parade and
+  // the Tour of Homes under Christmas in Senoia): each has its own date.
+  const comingUp = sortComingUp(getEvents())
+    .filter((e) => getEventSlug(e) !== featuredSlug)
+    .slice(0, COMING_UP_COUNT);
 
-      {/* Hero Content */}
-      <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-white space-y-6 animate-in fade-in zoom-in-95 duration-500">
-        <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-xs sm:text-sm font-medium tracking-wide uppercase text-amber-200">
-          <MapPin className="w-3.5 h-3.5" />
-          <span>Historic Senoia, Georgia</span>
-        </div>
+  return (
+    <section className="bg-senoia-cream border-b border-stone-200">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-14 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10">
+        {featured ? (
+          <div className="lg:col-span-7 space-y-4">
+            <p className="text-xs font-bold tracking-[0.14em] uppercase text-senoia-olive">Next big event</p>
+            <EventLink event={featured} tabIndex={-1} aria-hidden="true" className="block rounded-xl overflow-hidden bg-stone-200">
+              <img
+                src={featured.image || webflowAsset('site/6778a2b806669ece4ad44466_IMG_6746.JPG')}
+                alt=""
+                className="w-full aspect-[1200/628] object-cover"
+              />
+            </EventLink>
+            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-serif text-senoia-green leading-tight">
+              <EventLink event={featured} className="hover:text-senoia-red">{featured.title}</EventLink>
+            </h1>
+            <p className="text-lg text-stone-700">
+              <span className="font-semibold">{eventWhen(featured)}</span>
+              {featured.location ? ` · ${featured.location}` : ''}
+            </p>
+            {featured.description && <p className="text-stone-600 line-clamp-2">{featured.description}</p>}
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <div className="w-full sm:w-64 empty:hidden"><EventTicketButton event={featured} /></div>
+              <EventLink
+                event={featured}
+                className="inline-flex items-center px-5 py-3 rounded-lg bg-senoia-red hover:bg-senoia-darkred text-white font-semibold text-sm"
+              >
+                {featured.external_url ? 'Event website' : 'Event details'}
+                <ArrowRight className="ml-2 w-4 h-4" aria-hidden="true" />
+              </EventLink>
+            </div>
+          </div>
+        ) : (
+          <div className="lg:col-span-7 space-y-4 self-center">
+            <p className="inline-flex items-center gap-1.5 text-xs font-bold tracking-[0.14em] uppercase text-senoia-olive">
+              <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
+              Historic Senoia, Georgia
+            </p>
+            <h1 className="text-4xl sm:text-5xl font-serif text-senoia-green leading-tight">
+              The perfect setting. <span className="italic text-senoia-red">For life.</span>
+            </h1>
+            <p className="text-lg text-stone-700 max-w-xl">
+              Restaurants, boutiques and landmarks in a walkable historic downtown, with something happening most weekends.
+            </p>
+            <Link
+              to="/downtown-businesses"
+              className="inline-flex items-center px-5 py-3 rounded-lg bg-senoia-red hover:bg-senoia-darkred text-white font-semibold text-sm"
+            >
+              Browse downtown
+              <ArrowRight className="ml-2 w-4 h-4" aria-hidden="true" />
+            </Link>
+          </div>
+        )}
 
-        <h1 className="text-4xl sm:text-6xl lg:text-7xl font-bold tracking-tight font-serif drop-shadow-lg text-white">
-          Enjoy Senoia
-        </h1>
-
-        <p className="text-lg sm:text-2xl font-light text-stone-200 max-w-2xl mx-auto tracking-wide drop-shadow">
-          Senoia Downtown Development Authority
-        </p>
-
-        <div className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-4">
-          <a
-            href="#about"
-            className="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3.5 rounded-xl bg-senoia-red hover:bg-senoia-darkred text-white font-semibold text-base shadow-lg transition-all hover:scale-105 active:scale-95"
-          >
-            Discover Senoia
-            <ArrowDown className="ml-2 w-4 h-4" />
-          </a>
-          <Link
-            to="/events"
-            className="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3.5 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/30 text-white font-semibold text-base shadow-lg transition-all hover:scale-105 active:scale-95"
-          >
-            <Calendar className="mr-2 w-4 h-4 text-senoia-gold" />
-            Upcoming Events
-          </Link>
+        <div className="lg:col-span-5 self-start bg-white rounded-xl border border-stone-200 p-6 sm:p-7">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className="text-2xl sm:text-3xl font-serif text-senoia-green">Coming up</h2>
+            <Link to="/events" className="text-sm font-semibold text-senoia-red hover:text-senoia-darkred whitespace-nowrap">
+              Full calendar
+            </Link>
+          </div>
+          {comingUp.length === 0 ? (
+            <p className="py-6 text-stone-600">
+              Nothing else is on the calendar yet. New dates are added often.
+            </p>
+          ) : (
+            <ul className="divide-y divide-stone-200">
+              {comingUp.map((evt) => (
+                <li key={getEventSlug(evt)}>
+                  <EventLink event={evt} className="group flex items-center gap-4 py-3.5">
+                    <DateBlock event={evt} featured={!evt.is_recurring && evt === comingUp[0]} />
+                    <span className="min-w-0">
+                      <span className="block font-serif text-lg leading-snug text-senoia-green group-hover:text-senoia-red">
+                        {evt.title}
+                      </span>
+                      <span className="block text-sm text-stone-600">{eventWhen(evt)}</span>
+                    </span>
+                  </EventLink>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </div>
     </section>

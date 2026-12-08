@@ -82,6 +82,20 @@ writes `.firebaserc` and fetches the firebase-tools version `test:rules` pins.
   built-in data; `SITEMAP_OFFLINE=1` skips Firestore. Redirects on the `main` target are
   excluded from the sitemap.
 
+## Home page, map and search
+
+- The home page leads with events (`src/components/home/Hero.jsx`: next listed event plus
+  a "Coming up" list), then search and shortcuts, key places, and the bricks band. There is
+  no hero video. Brand colours are sampled from the DDA seal (`public/dda-seal.png`) and
+  live in `src/styles/index.css` as `senoia-*` tokens.
+- `src/config/site.js` holds the Welcome Center facts, the key places list and `SHOP_URL`.
+  Every "Shop Senoia" link stays hidden until `SHOP_URL` is set to the live store.
+- `/map` and the home page map read pins from `data/place_coords.json`, keyed by directory
+  slug. `python3 scripts/geocode_places.py` fills in new listings; hand-corrected entries
+  survive. A listing with no entry is left off the map, never guessed.
+- `/search` matches events, businesses, news and a fixed page list in the browser
+  (`src/pages/SearchPage.jsx`). A new page needs a line in its `PAGES` list to be found.
+
 ## Volunteer shift boards
 
 `/volunteer/:eventSlug` (ported from the senoia-car-show repo). Shifts and the
