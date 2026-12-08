@@ -11,10 +11,16 @@
   --font-serif: "Merriweather", Georgia, Cambria, serif;
   --font-sans: "Roboto", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   
-  --color-senoia-red: #8f1d1d;
-  --color-senoia-darkred: #6e1414;
-  --color-senoia-gold: #cfa138;
+  /* Sampled from the DDA seal (public/dda-seal.png): its olive ring, the dark
+     green of the Senoia wordmark, the brick red storefront and the tan tower. */
+  --color-senoia-red: #8d321d;
+  --color-senoia-darkred: #6f2514;
+  --color-senoia-gold: #aa996c;
   --color-senoia-charcoal: #232323;
+  --color-senoia-olive: #666a2e;
+  --color-senoia-green: #2f3618;
+  --color-senoia-cream: #f6f2e4;
+  --color-senoia-sand: #d9cfa8;
 }
 
 /* Custom municipal typography & smoothness */
@@ -129,4 +135,10 @@ h1, h2, h3, .font-serif {
     float: none;
     margin: 0 auto;
   }
+}
+
+/* Seasonal zones on the downtown map (DowntownMap.jsx defines the pattern).
+   Leaflet sets fill as an attribute, which this property overrides. */
+.map-zone-stripes {
+  fill: url(#map-zone-stripes);
 }

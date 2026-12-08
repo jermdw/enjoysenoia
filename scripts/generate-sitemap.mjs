@@ -50,6 +50,8 @@ EXCLUDED_ROUTES.add('/sponsor-logo');
 EXCLUDED_ROUTES.add('/volunteer-cancel');
 // The Masquerade's Red Carpet downloads, for ticket holders with a link; noindexed too.
 EXCLUDED_ROUTES.add('/masquerade/red-carpet');
+// Search results are per query, not a page to index.
+EXCLUDED_ROUTES.add('/search');
 
 /* ---------------------------- built-in routes --------------------------- */
 

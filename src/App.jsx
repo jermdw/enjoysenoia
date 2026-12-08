@@ -19,6 +19,8 @@ import NewsDetailPage from './pages/NewsDetailPage';
 import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
 import FaqPage from './pages/FaqPage';
 import ContactPage from './pages/ContactPage';
+import SearchPage from './pages/SearchPage';
+import MapPage from './pages/MapPage';
 import SponsorLogoPage from './pages/SponsorLogoPage';
 import VolunteerPage from './pages/VolunteerPage';
 import VolunteerCancelPage from './pages/VolunteerCancelPage';
@@ -130,6 +132,8 @@ export default function App() {
         <Route path="/dda-business-portal" element={<BusinessPortalPage />} />
         <Route path="/faq" element={<FaqPage />} />
         <Route path="/contact" element={<ContactPage />} />
+        <Route path="/map" element={<MapPage />} />
+        <Route path="/search" element={<SearchPage />} />
         <Route path="/sponsor-logo" element={<SponsorLogoPage />} />
         <Route path="/volunteer/:eventSlug" element={<VolunteerPage />} />
         <Route path="/volunteer-cancel" element={<VolunteerCancelPage />} />
