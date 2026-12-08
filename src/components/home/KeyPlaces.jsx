@@ -1,10 +1,9 @@
-import React, { Suspense, lazy, useState } from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { useContentOverrides } from '../../services/dataService';
+import LazyDowntownMap from '../common/LazyDowntownMap';
 import { getActiveZones, getKeyPlaces } from '../../services/places';
-
-const DowntownMap = lazy(() => import('../common/DowntownMap'));
 
 /** The places visitors ask for most, numbered to match their pins on the map beside them. */
 export default function KeyPlaces() {
@@ -40,9 +39,7 @@ export default function KeyPlaces() {
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
           <div className="h-80 lg:h-auto lg:min-h-[28rem] rounded-xl overflow-hidden border border-stone-200 bg-senoia-cream relative z-0">
-            <Suspense fallback={<div className="h-full flex items-center justify-center text-sm text-stone-500" role="status">Loading the map…</div>}>
-              <DowntownMap places={places} zones={zones} selectedId={selectedId} onSelect={setSelectedId} zoom={16} fit />
-            </Suspense>
+            <LazyDowntownMap places={places} zones={zones} selectedId={selectedId} onSelect={setSelectedId} zoom={16} fit />
           </div>
 
           <ol className="divide-y divide-stone-200">

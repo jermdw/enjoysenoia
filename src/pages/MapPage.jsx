@@ -1,11 +1,11 @@
-import React, { Suspense, lazy, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MapPin, Navigation } from 'lucide-react';
 import SEO from '../components/common/SEO';
 import { useContentOverrides } from '../services/dataService';
 import { getActiveZones, getKeyPlaces, getMapPlaces, MAP_CATEGORIES } from '../services/places';
 
-const DowntownMap = lazy(() => import('../components/common/DowntownMap'));
+import LazyDowntownMap from '../components/common/LazyDowntownMap';
 
 const KEY = 'key';
 
@@ -92,9 +92,7 @@ export default function MapPage() {
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2 h-[26rem] lg:h-[40rem] rounded-xl overflow-hidden border border-stone-200 bg-senoia-cream relative z-0">
-            <Suspense fallback={<div className="h-full flex items-center justify-center text-sm text-stone-500" role="status">Loading the map…</div>}>
-              <DowntownMap key={filter} places={shown} zones={zones} selectedId={selectedId} onSelect={setSelectedId} scrollWheelZoom fit />
-            </Suspense>
+            <LazyDowntownMap key={filter} places={shown} zones={zones} selectedId={selectedId} onSelect={setSelectedId} scrollWheelZoom fit />
           </div>
 
           <div className="bg-white rounded-xl border border-stone-200 lg:h-[40rem] flex flex-col">

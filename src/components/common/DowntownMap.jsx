@@ -1,7 +1,7 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import L from 'leaflet';
-import { MapContainer, CircleMarker, Marker, Polygon, Popup, Tooltip, useMap } from 'react-leaflet';
+import { MapContainer, TileLayer, CircleMarker, Marker, Polygon, Popup, Tooltip, useMap } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import '@maplibre/maplibre-gl-leaflet';
@@ -64,21 +64,51 @@ const WARM_PAINT = [
   ['label_city', 'text-halo-color', '#f6f2e4'],
 ];
 
+/**
+ * MapLibre draws with WebGL, which older devices and browsers with hardware
+ * acceleration turned off do not have: it throws as it starts. Those visitors
+ * get the standard OpenStreetMap picture tiles instead, business labels and
+ * all, which beats no map.
+ */
 function BaseMap() {
   const map = useMap();
+  const [plainTiles, setPlainTiles] = useState(false);
   useEffect(() => {
-    const layer = L.maplibreGL({ style: BASE_STYLE, attribution: BASE_ATTRIBUTION }).addTo(map);
-    const gl = layer.getMaplibreMap();
-    gl.once('style.load', () => {
-      WARM_PAINT.forEach(([id, property, colour]) => {
-        if (gl.getLayer(id)) gl.setPaintProperty(id, property, colour);
+    let layer = L.maplibreGL({ style: BASE_STYLE, attribution: BASE_ATTRIBUTION });
+    try {
+      layer.addTo(map);
+      const gl = layer.getMaplibreMap();
+      gl.once('style.load', () => {
+        WARM_PAINT.forEach(([id, property, colour]) => {
+          if (gl.getLayer(id)) gl.setPaintProperty(id, property, colour);
+        });
       });
-    });
+    } catch (error) {
+      console.warn('Vector map unavailable, using picture tiles', error);
+      // The layer died half added: Leaflet has already wired its move and zoom
+      // handlers, and a normal removal throws too. Unhook it by hand.
+      try {
+        map.removeLayer(layer);
+      } catch {
+        map.off(layer.getEvents(), layer);
+        delete map._layers[L.stamp(layer)];
+        layer._container?.remove();
+      }
+      layer = null;
+      setPlainTiles(true);
+    }
     return () => {
-      map.removeLayer(layer);
+      if (layer) map.removeLayer(layer);
     };
   }, [map]);
-  return null;
+  if (!plainTiles) return null;
+  return (
+    <TileLayer
+      attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+      url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+      maxZoom={19}
+    />
+  );
 }
 
 const numberIcon = (number, selected) =>

@@ -9,6 +9,8 @@ import { YEAR_ROUND_EVENTS } from '../config/site';
 const TZ = 'America/New_York';
 const part = (date, options) => new Intl.DateTimeFormat('en-US', { timeZone: TZ, ...options }).format(date);
 
+const DAY = { year: 'numeric', month: 'numeric', day: 'numeric' };
+
 const startOf = (event) => {
   const date = new Date(event.start || event.date_time);
   return Number.isNaN(date.getTime()) ? null : date;
@@ -52,6 +54,12 @@ export function eventWhen(event, now = new Date()) {
     if (!rhythm) return 'Seasonal: next date to be announced';
     const start = startOf(event);
     return [rhythm, start ? part(start, { hour: 'numeric', minute: '2-digit' }) : ''].filter(Boolean).join(', ');
+  }
+  // Under way and running past today: a start date alone would read as over.
+  const start = startOf(event);
+  const end = new Date(event.end);
+  if (start && start <= now && !Number.isNaN(end.getTime()) && end > now && part(end, DAY) !== part(now, DAY)) {
+    return `Now through ${part(end, { month: 'long', day: 'numeric' })}`;
   }
   return event.date_time || 'Check details for schedule';
 }

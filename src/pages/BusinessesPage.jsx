@@ -28,12 +28,12 @@ const CATEGORY_MAP = [
 ];
 
 export default function BusinessesPage() {
-  // ?category=dining (home page shortcuts) opens the directory already filtered.
-  const [searchParams] = useSearchParams();
-  const [selectedCat, setSelectedCat] = useState(() => {
-    const wanted = searchParams.get('category');
-    return CATEGORY_MAP.some((c) => c.id === wanted) ? wanted : 'all';
-  });
+  // The category lives in the address (?category=dining), so the home page
+  // shortcuts open the directory filtered and the menu's plain link clears it.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const wanted = searchParams.get('category');
+  const selectedCat = CATEGORY_MAP.some((c) => c.id === wanted) ? wanted : 'all';
+  const setSelectedCat = (id) => setSearchParams(id === 'all' ? {} : { category: id }, { replace: true });
   const [searchQuery, setSearchQuery] = useState('');
   useContentOverrides();
   const businesses = getBusinesses();

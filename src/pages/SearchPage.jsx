@@ -64,6 +64,15 @@ export default function SearchPage() {
   const [draft, setDraft] = useState(q);
   useEffect(() => setDraft(q), [q]);
 
+  // Results pages are not for search engines (also left out of the sitemap).
+  useEffect(() => {
+    const tag = document.createElement('meta');
+    tag.name = 'robots';
+    tag.content = 'noindex';
+    document.head.appendChild(tag);
+    return () => tag.remove();
+  }, []);
+
   const { articles, error: newsError } = useNewsList();
   const events = getEvents();
   const pastEvents = getPastEvents();
