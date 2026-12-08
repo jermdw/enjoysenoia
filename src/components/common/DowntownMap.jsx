@@ -22,10 +22,58 @@ const BASE_STYLE = 'https://tiles.openfreemap.org/styles/positron';
 const BASE_ATTRIBUTION =
   '<a href="https://openfreemap.org">OpenFreeMap</a> &copy; <a href="https://www.openmaptiles.org/">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
 
+/**
+ * Positron is a cool grey. These repaint it in the seal's cream, sand and olive
+ * so the map sits with the rest of the site: [layer id, paint property, colour].
+ * A layer the style no longer has is skipped.
+ */
+const WARM_PAINT = [
+  ['background', 'background-color', '#f3eddb'],
+  ['landuse_residential', 'fill-color', '#f0e9d4'],
+  ['park', 'fill-color', '#dfe2c0'],
+  ['landcover_wood', 'fill-color', '#d6dbb4'],
+  ['water', 'fill-color', '#b7cbc6'],
+  ['waterway', 'line-color', '#b7cbc6'],
+  ['building', 'fill-color', '#e3d8b6'],
+  ['building', 'fill-outline-color', '#cfc198'],
+  ['highway_path', 'line-color', '#e6dcc0'],
+  ['highway_minor', 'line-color', '#fffdf7'],
+  ['highway_major_casing', 'line-color', '#cdbf96'],
+  ['highway_major_inner', 'line-color', '#fffdf7'],
+  ['highway_major_subtle', 'line-color', '#e0d5b3'],
+  ['highway_motorway_casing', 'line-color', '#cdbf96'],
+  ['railway', 'line-color', '#c9bc95'],
+  ['railway_dashline', 'line-color', '#f6f2e4'],
+  ['railway_service', 'line-color', '#c9bc95'],
+  ['railway_service_dashline', 'line-color', '#f6f2e4'],
+  ['highway-name-path', 'text-color', '#8a7c57'],
+  ['highway-name-minor', 'text-color', '#5f5435'],
+  ['highway-name-major', 'text-color', '#4a4128'],
+  ['highway-name-minor', 'text-halo-color', '#f6f2e4'],
+  ['highway-name-major', 'text-halo-color', '#f6f2e4'],
+  ['water_name_point_label', 'text-color', '#4f6b66'],
+  ['water_name_line_label', 'text-color', '#4f6b66'],
+  ['waterway_line_label', 'text-color', '#4f6b66'],
+  ['label_other', 'text-color', '#2f3618'],
+  ['label_village', 'text-color', '#2f3618'],
+  ['label_town', 'text-color', '#2f3618'],
+  ['label_city', 'text-color', '#2f3618'],
+  ['label_other', 'text-halo-color', '#f6f2e4'],
+  ['label_village', 'text-halo-color', '#f6f2e4'],
+  ['label_town', 'text-halo-color', '#f6f2e4'],
+  ['label_city', 'text-halo-color', '#f6f2e4'],
+];
+
 function BaseMap() {
   const map = useMap();
   useEffect(() => {
     const layer = L.maplibreGL({ style: BASE_STYLE, attribution: BASE_ATTRIBUTION }).addTo(map);
+    const gl = layer.getMaplibreMap();
+    gl.once('style.load', () => {
+      WARM_PAINT.forEach(([id, property, colour]) => {
+        if (gl.getLayer(id)) gl.setPaintProperty(id, property, colour);
+      });
+    });
     return () => {
       map.removeLayer(layer);
     };
