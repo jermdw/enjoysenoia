@@ -93,6 +93,9 @@ writes `.firebaserc` and fetches the firebase-tools version `test:rules` pins.
 - `/map` and the home page map read pins from `data/place_coords.json`, keyed by directory
   slug. `python3 scripts/geocode_places.py` fills in new listings; hand-corrected entries
   survive. A listing with no entry is left off the map, never guessed.
+- The map background is OpenFreeMap's Positron style drawn by MapLibre
+  (`src/components/common/DowntownMap.jsx`): streets and buildings only. Don't go back to
+  the standard OpenStreetMap tiles, whose business labels and icons are out of date.
 - Seasonal map areas (the Christkindl Market's striped zone) are `MAP_ZONES` in
   `src/config/site.js`, each drawn only between its `from` and `until` dates.
 - A recurring event with a past date is treated as off season and left out of "Coming up"

@@ -1,16 +1,37 @@
 import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import L from 'leaflet';
-import { MapContainer, TileLayer, CircleMarker, Marker, Polygon, Popup, Tooltip, useMap } from 'react-leaflet';
+import { MapContainer, CircleMarker, Marker, Polygon, Popup, Tooltip, useMap } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
+import 'maplibre-gl/dist/maplibre-gl.css';
+import '@maplibre/maplibre-gl-leaflet';
 import { DOWNTOWN_CENTER } from '../../config/site';
 
 /**
  * The downtown map, lazy-loaded by its pages so Leaflet stays out of the first
- * bundle. Same choices as the Halloween map (TrickOrTreatMap): OpenStreetMap
- * tiles need no key, and pins are vector circles or inline-HTML icons because
- * Leaflet's default marker images break under bundlers.
+ * bundle. Pins are vector circles or inline-HTML icons because Leaflet's
+ * default marker images break under bundlers.
+ *
+ * The background is OpenFreeMap's Positron style (OpenStreetMap data, free, no
+ * key), drawn by MapLibre as a Leaflet layer: streets, street names and
+ * building outlines, but none of the shop and clinic labels and icons the
+ * standard OpenStreetMap tiles draw. Those go out of date, and the only places
+ * named on this map should be our own pins.
  */
+const BASE_STYLE = 'https://tiles.openfreemap.org/styles/positron';
+const BASE_ATTRIBUTION =
+  '<a href="https://openfreemap.org">OpenFreeMap</a> &copy; <a href="https://www.openmaptiles.org/">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+
+function BaseMap() {
+  const map = useMap();
+  useEffect(() => {
+    const layer = L.maplibreGL({ style: BASE_STYLE, attribution: BASE_ATTRIBUTION }).addTo(map);
+    return () => {
+      map.removeLayer(layer);
+    };
+  }, [map]);
+  return null;
+}
 
 const numberIcon = (number, selected) =>
   L.divIcon({
@@ -75,11 +96,7 @@ export default function DowntownMap({ places, zones = [], selectedId = null, onS
       </defs>
     </svg>
     <MapContainer center={DOWNTOWN_CENTER} zoom={zoom} scrollWheelZoom={scrollWheelZoom} style={{ height: '100%', width: '100%' }}>
-      <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-        maxZoom={19}
-      />
+      <BaseMap />
       <FlyTo place={selected} />
       {fit && <FitAll points={[...placed.map((p) => [p.lat, p.lng]), ...zones.flatMap((z) => z.polygon)]} />}
       {zones.map((zone) => (
