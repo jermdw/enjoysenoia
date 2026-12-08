@@ -34,19 +34,19 @@ export const KEY_PLACES = [
   { id: 'veterans-memorial', name: 'Senoia Veterans Memorial', address: 'Pylant St, just past the library', note: 'Memorial, banners and engraved bricks', to: '/about-the-veterans-memorial', at: [33.2969, -84.56195] },
   { id: 'buggy-museum', name: 'Senoia Buggy Museum', slug: 'senoia-buggy-museum', address: '72 Main St', note: 'Local history on Main Street' },
   { id: 'historical-society', name: 'Historical Society Museum', slug: 'senoia-historical-society', address: 'Couch St', note: 'Senoia Area Historical Society' },
-  { id: 'farmers-market', name: "Senoia Farmers' Market", address: '40 Travis St', note: 'Every Saturday morning', to: '/events/senoia-farmers-market', at: [33.300216, -84.555129] },
+  { id: 'farmers-market', name: "Senoia Farmers' Market", address: '40 Travis St', note: 'Saturday mornings in season, closed for the winter', to: '/events/senoia-farmers-market', at: [33.300216, -84.555129] },
   { id: 'city-hall', name: 'Senoia City Hall', slug: 'senoia-city-hall', address: '80 Main St', note: 'City services' },
 ];
 
 /**
  * Recurring events that run all year, by slug, and how "Coming up" words them
  * once their stored date has passed. A recurring event that is NOT listed here
- * is seasonal (Alive After Five stops for the winter): with a stale date it
- * drops out of "Coming up" until staff give it its next date in /admin.
+ * is seasonal (Alive After Five and the Farmers' Market both stop for the
+ * winter): with a stale date it drops out of "Coming up" until staff give it
+ * its next date in /admin. None run all year at the moment. An entry looks like
+ *   'some-slug': { label: 'Every Saturday', badge: { top: 'Every', big: 'Sat' } }
  */
-export const YEAR_ROUND_EVENTS = {
-  'senoia-farmers-market': { label: 'Every Saturday', badge: { top: 'Every', big: 'Sat' } },
-};
+export const YEAR_ROUND_EVENTS = {};
 
 /**
  * Seasonal areas drawn on the downtown map, each shown only between `from` and
