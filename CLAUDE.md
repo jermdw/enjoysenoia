@@ -93,6 +93,11 @@ writes `.firebaserc` and fetches the firebase-tools version `test:rules` pins.
 - `/map` and the home page map read pins from `data/place_coords.json`, keyed by directory
   slug. `python3 scripts/geocode_places.py` fills in new listings; hand-corrected entries
   survive. A listing with no entry is left off the map, never guessed.
+- Seasonal map areas (the Christkindl Market's striped zone) are `MAP_ZONES` in
+  `src/config/site.js`, each drawn only between its `from` and `until` dates.
+- A recurring event with a past date is treated as off season and left out of "Coming up"
+  (Alive After Five stops for the winter) unless its slug is in `YEAR_ROUND_EVENTS`.
+  Staff bring it back by giving it its next date in /admin.
 - `/search` matches events, businesses, news and a fixed page list in the browser
   (`src/pages/SearchPage.jsx`). A new page needs a line in its `PAGES` list to be found.
 

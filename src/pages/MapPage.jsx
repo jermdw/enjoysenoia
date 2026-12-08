@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { MapPin, Navigation } from 'lucide-react';
 import SEO from '../components/common/SEO';
 import { useContentOverrides } from '../services/dataService';
-import { getKeyPlaces, getMapPlaces, MAP_CATEGORIES } from '../services/places';
+import { getActiveZones, getKeyPlaces, getMapPlaces, MAP_CATEGORIES } from '../services/places';
 
 const DowntownMap = lazy(() => import('../components/common/DowntownMap'));
 
@@ -21,6 +21,7 @@ export default function MapPage() {
 
   const keyPlaces = useMemo(() => getKeyPlaces().filter((p) => p.hasPin), []);
   const allPlaces = getMapPlaces();
+  const zones = getActiveZones();
 
   const shown = useMemo(() => {
     if (filter === KEY) return keyPlaces;
@@ -78,10 +79,21 @@ export default function MapPage() {
           ))}
         </div>
 
+
+        {zones.map((zone) => (
+          <p key={zone.id} className="flex items-start gap-3 text-sm text-stone-700">
+            <span className="inline-block w-5 h-5 rounded-sm border border-white shadow-sm shrink-0" style={{ background: 'repeating-linear-gradient(45deg, #b3261e 0 5px, #1f6f3a 5px 10px)' }} aria-hidden="true" />
+            <span>
+              <strong className="text-senoia-green">{zone.name}</strong> is the striped area on the map. {zone.note}.{' '}
+              {zone.url && <a href={zone.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-senoia-red hover:text-senoia-darkred">Market website</a>}
+            </span>
+          </p>
+        ))}
+
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2 h-[26rem] lg:h-[40rem] rounded-xl overflow-hidden border border-stone-200 bg-senoia-cream relative z-0">
             <Suspense fallback={<div className="h-full flex items-center justify-center text-sm text-stone-500" role="status">Loading the map…</div>}>
-              <DowntownMap places={shown} selectedId={selectedId} onSelect={setSelectedId} scrollWheelZoom />
+              <DowntownMap key={filter} places={shown} zones={zones} selectedId={selectedId} onSelect={setSelectedId} scrollWheelZoom fit />
             </Suspense>
           </div>
 

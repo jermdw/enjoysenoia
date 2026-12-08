@@ -1,6 +1,6 @@
 import coords from '../../data/place_coords.json';
 import { getBusinesses } from './dataService';
-import { KEY_PLACES } from '../config/site';
+import { KEY_PLACES, MAP_ZONES } from '../config/site';
 
 /**
  * Pins for the downtown map.
@@ -91,4 +91,10 @@ export function getKeyPlaces() {
       hasPin: typeof lat === 'number',
     };
   });
+}
+
+/** The seasonal zones whose dates include today, by Senoia's calendar. */
+export function getActiveZones(now = new Date()) {
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(now); // YYYY-MM-DD
+  return MAP_ZONES.filter((zone) => zone.from <= today && today <= zone.until);
 }

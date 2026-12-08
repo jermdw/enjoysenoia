@@ -2,7 +2,7 @@ import React, { Suspense, lazy, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { useContentOverrides } from '../../services/dataService';
-import { getKeyPlaces } from '../../services/places';
+import { getActiveZones, getKeyPlaces } from '../../services/places';
 
 const DowntownMap = lazy(() => import('../common/DowntownMap'));
 
@@ -10,6 +10,7 @@ const DowntownMap = lazy(() => import('../common/DowntownMap'));
 export default function KeyPlaces() {
   useContentOverrides();
   const places = getKeyPlaces();
+  const zones = getActiveZones();
   const [selectedId, setSelectedId] = useState(null);
 
   return (
@@ -26,10 +27,21 @@ export default function KeyPlaces() {
           </Link>
         </div>
 
+
+        {zones.map((zone) => (
+          <p key={zone.id} className="flex items-start gap-3 text-sm text-stone-700">
+            <span className="inline-block w-5 h-5 rounded-sm border border-white shadow-sm shrink-0" style={{ background: 'repeating-linear-gradient(45deg, #b3261e 0 5px, #1f6f3a 5px 10px)' }} aria-hidden="true" />
+            <span>
+              <strong className="text-senoia-green">{zone.name}</strong> is the striped area on the map. {zone.note}.{' '}
+              {zone.url && <a href={zone.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-senoia-red hover:text-senoia-darkred">Market website</a>}
+            </span>
+          </p>
+        ))}
+
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
           <div className="h-80 lg:h-auto lg:min-h-[28rem] rounded-xl overflow-hidden border border-stone-200 bg-senoia-cream relative z-0">
             <Suspense fallback={<div className="h-full flex items-center justify-center text-sm text-stone-500" role="status">Loading the map…</div>}>
-              <DowntownMap places={places} selectedId={selectedId} onSelect={setSelectedId} zoom={16} />
+              <DowntownMap places={places} zones={zones} selectedId={selectedId} onSelect={setSelectedId} zoom={16} fit />
             </Suspense>
           </div>
 

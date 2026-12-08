@@ -136,3 +136,9 @@ h1, h2, h3, .font-serif {
     margin: 0 auto;
   }
 }
+
+/* Seasonal zones on the downtown map (DowntownMap.jsx defines the pattern).
+   Leaflet sets fill as an attribute, which this property overrides. */
+.map-zone-stripes {
+  fill: url(#map-zone-stripes);
+}
