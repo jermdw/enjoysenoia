@@ -54,6 +54,11 @@
       ],
       "redirects": [
         {
+          "source": "/downtown-business/senoia-buggy-museum",
+          "destination": "/downtown-businesses",
+          "type": 302
+        },
+        {
           "source": "/partners/andreone-sports-family-chiropractic",
           "destination": "/downtown-business/andreone-sports-family-chiropractic",
           "type": 301

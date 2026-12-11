@@ -64,6 +64,13 @@ BUSINESS_TEXT_FIXES = {
     ),
 }
 
+# Businesses still live in the Webflow pull that the directory should no longer
+# list, by slug. Remove an entry to bring the listing back.
+CLOSED_BUSINESSES = {
+    # Closed; the building is being renovated into an event space (Dec 2026).
+    "senoia-buggy-museum",
+}
+
 LOCAL_TZ = ZoneInfo("America/New_York")
 LOCAL_ASSET_ROOT = "public/assets/webflow/"
 LOCAL_ASSET_BASE = "/assets/webflow/"
@@ -345,6 +352,8 @@ def build_businesses(assets, index, report, warnings):
     for item in raw["items"]:
         f = item["fieldData"]
         if not is_live(item) or f.get("test-item"):
+            continue
+        if f["slug"] in CLOSED_BUSINESSES:
             continue
 
         webflow_category = (index.get(f.get("category") or "") or {}).get("name") or ""

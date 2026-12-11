@@ -32,7 +32,6 @@ export const KEY_PLACES = [
   // Past the library on the right, heading out Pylant St toward Highway 16.
   // The pin is placed from that description, not a surveyed point.
   { id: 'veterans-memorial', name: 'Senoia Veterans Memorial', address: 'Pylant St, just past the library', note: 'Memorial, banners and engraved bricks', to: '/about-the-veterans-memorial', at: [33.2969, -84.56195] },
-  { id: 'buggy-museum', name: 'Senoia Buggy Museum', slug: 'senoia-buggy-museum', address: '72 Main St', note: 'Local history on Main Street' },
   { id: 'historical-society', name: 'Historical Society Museum', slug: 'senoia-historical-society', address: 'Couch St', note: 'Senoia Area Historical Society' },
   { id: 'farmers-market', name: "Senoia Farmers' Market", address: '40 Travis St', note: 'Saturday mornings in season, closed for the winter', to: '/events/senoia-farmers-market', at: [33.300216, -84.555129] },
   { id: 'city-hall', name: 'Senoia City Hall', slug: 'senoia-city-hall', address: '80 Main St', note: 'City services' },
