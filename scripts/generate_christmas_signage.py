@@ -22,6 +22,28 @@ on a tow warning just adds noise.
 5. **Shuttle Stop** -- type-only. One file; print 8.
 6. **TenCate Employee Parking Only** -- type-only.
 
+Second batch, asked for 2026-11-28:
+
+8. **Shuttle Stop arrow** -- SHUTTLE STOP over a long arrow pointing at an S.
+   Two files: right (head under the S of STOP) and left (head under the S of
+   SHUTTLE), so each stop can point the way people walk.
+9. **Library** -- ATLANTA CHRISTKINDL MARKET PARKING BEGINS HERE / rule /
+   WHILE LIBRARY IS OPEN.
+10. **Market** -- MARKET over a long arrow pointing left, head under the M.
+11. **Christkindl Vendor Parking Only** -- type-only.
+12. **Merchant Parking Only** -- MERCHANT PARKING ONLY / rule /
+    VIOLATORS WILL BE TOWED.
+
+The third batch (No Parking, Private Drive, Local Access; 2026-12-01) was
+made outside this script and went to the printer as 13-15.
+
+Fourth batch, asked for 2026-12-10:
+
+16. **Lot Closed** -- type-only, no days this time. Print 3.
+17. **More Parking This Way** -- MORE PARKING / THIS WAY over a long arrow
+    the width of the type. Two files: left (head under the M) and right
+    (head at the far end, the "way" side). Print one of each.
+
     python3 -m venv .venv && .venv/bin/pip install pymupdf pillow fonttools segno
     .venv/bin/python scripts/generate_christmas_signage.py [--map-url URL] [--outdir DIR]
 
@@ -286,6 +308,29 @@ def sign_santa(map_url):
     return build
 
 
+def sign_word_arrow(text, direction, lines=None):
+    """A word over a long arrow spanning its width, the Santa sign without
+    the QR code. The head lands under the first letter (left) or the last
+    (right), which is how Stephanie describes these: "arrow towards the M".
+    `lines` sets the breaks by hand for a phrase too long for one line; the
+    arrow then spans the widest line."""
+    def build(doc):
+        page = new_page(doc)
+        g1, arrow_h = 80, 300
+        if lines:
+            size, ls = fit_lines(lines, BAND_W, BAND_H - g1 - arrow_h, 900)
+        else:
+            size, ls = best_layout(text, BAND_W, BAND_H - g1 - arrow_h, 900, 1)
+        th = block_height(size, ls)
+        ww = max(bold.text_length(ln, fontsize=size) for ln in ls)
+        x0, x1 = (W - ww) / 2, (W + ww) / 2
+        top = band_top(th + g1 + arrow_h)
+        draw_lines(page, ls, size, top, RED)
+        ay = top + th + g1
+        draw_arrow(page, (x0, ay, x1, ay + arrow_h), direction, GREEN)
+    return build
+
+
 # ----------------------------------------------------------------- banner ---
 GOLD = (0xC9 / 255, 0xA2 / 255, 0x4A / 255)    # --xmas-gold
 CREAM = (0xFB / 255, 0xF6 / 255, 0xEC / 255)   # --xmas-cream
@@ -509,6 +554,34 @@ def main():
          type_only('TENCATE EMPLOYEE PARKING ONLY', max_lines=3))
 
     proof_sheet(made, os.path.join(args.outdir, '_proof.png'))
+    first_batch = len(made)
+
+    # Second batch (Stephanie, 2026-11-28). Numbering continues past the
+    # banner, which is 07.
+    emit('08a Shuttle Stop arrow right', sign_word_arrow('SHUTTLE STOP', 'right'))
+    emit('08b Shuttle Stop arrow left', sign_word_arrow('SHUTTLE STOP', 'left'))
+    # Her text reads "Atlanta Christkingl Market"; the market's own name is
+    # Christkindl.
+    emit('09 Library - Market Parking Begins Here',
+         headline_and_note(['ATLANTA', 'CHRISTKINDL', 'MARKET PARKING', 'BEGINS HERE'],
+                           'WHILE LIBRARY IS OPEN', head_h=820))
+    emit('10 Market arrow', sign_word_arrow('MARKET', 'left'))
+    emit('11 Christkindl Vendor Parking Only',
+         type_only('CHRISTKINDL VENDOR PARKING ONLY', max_lines=3))
+    emit('12 Merchant Parking Only',
+         headline_and_note(['MERCHANT', 'PARKING ONLY'], 'VIOLATORS WILL BE TOWED',
+                           head_h=720))
+    proof_sheet(made[first_batch:], os.path.join(args.outdir, '_proof_batch2.png'))
+    second_batch = len(made)
+
+    # Fourth batch (Stephanie, 2026-12-10). 13-15 were the third batch.
+    emit('16 Lot Closed (print 3)', type_only('LOT CLOSED', max_lines=2))
+    more = ['MORE PARKING', 'THIS WAY']
+    emit('17a More Parking This Way arrow left',
+         sign_word_arrow(None, 'left', lines=more))
+    emit('17b More Parking This Way arrow right',
+         sign_word_arrow(None, 'right', lines=more))
+    proof_sheet(made[second_batch:], os.path.join(args.outdir, '_proof_batch4.png'))
 
     banner = os.path.join(args.outdir, '07 Christmas in Senoia Banner 96x48.pdf')
     build_banner(banner)
