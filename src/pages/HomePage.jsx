@@ -1,5 +1,6 @@
 import React from 'react';
 import SEO from '../components/common/SEO';
+import HeroVideo from '../components/home/HeroVideo';
 import Hero from '../components/home/Hero';
 import ShortcutBar from '../components/home/ShortcutBar';
 import KeyPlaces from '../components/home/KeyPlaces';
@@ -16,6 +17,7 @@ export default function HomePage() {
       <SEO
         description="The mission of the Senoia DDA is to revitalize, enhance, promote, and stimulate the economic development of Senoia while maintaining its historical integrity and charm."
       />
+      <HeroVideo />
       <Hero />
       <ShortcutBar />
       <KeyPlaces />
