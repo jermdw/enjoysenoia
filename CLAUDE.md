@@ -84,9 +84,10 @@ writes `.firebaserc` and fetches the firebase-tools version `test:rules` pins.
 
 ## Home page, map and search
 
-- The home page leads with events (`src/components/home/Hero.jsx`: next listed event plus
-  a "Coming up" list), then search and shortcuts, key places, and the bricks band. There is
-  no hero video. Brand colours are sampled from the DDA seal (`public/dda-seal.png`) and
+- The home page opens with the downtown video band (`src/components/home/HeroVideo.jsx`,
+  restored 2026-12-14 at Jeremy's request), then events (`src/components/home/Hero.jsx`:
+  next listed event plus a "Coming up" list), search and shortcuts, key places, and the
+  bricks band. Brand colours are sampled from the DDA seal (`public/dda-seal.png`) and
   live in `src/styles/index.css` as `senoia-*` tokens.
 - `src/config/site.js` holds the Welcome Center facts, the key places list and `SHOP_URL`.
   Every "Shop Senoia" link stays hidden until `SHOP_URL` is set to the live store.

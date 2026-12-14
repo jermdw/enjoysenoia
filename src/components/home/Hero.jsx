@@ -23,7 +23,7 @@ function DateBlock({ event, featured }) {
 }
 
 /**
- * The top of the home page: what is on. The next listed event gets the big
+ * What is on, right under the video band (HeroVideo). The next listed event gets the big
  * card, and "Coming up" lists what follows it, so nobody has to scroll or open
  * a menu to find the calendar. With nothing scheduled it falls back to a plain
  * welcome, so the page never leads with an empty box.
@@ -39,7 +39,7 @@ export default function Hero() {
     .slice(0, COMING_UP_COUNT);
 
   return (
-    <section className="bg-senoia-cream border-b border-stone-200">
+    <section id="whats-on" className="bg-senoia-cream border-b border-stone-200 scroll-mt-28">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-14 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10">
         {featured ? (
           <div className="lg:col-span-7 space-y-4">
@@ -51,9 +51,9 @@ export default function Hero() {
                 className="w-full aspect-[1200/628] object-cover"
               />
             </EventLink>
-            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-serif text-senoia-green leading-tight">
+            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-serif text-senoia-green leading-tight">
               <EventLink event={featured} className="hover:text-senoia-red">{featured.title}</EventLink>
-            </h1>
+            </h2>
             <p className="text-lg text-stone-700">
               <span className="font-semibold">{eventWhen(featured)}</span>
               {featured.location ? ` · ${featured.location}` : ''}
@@ -76,9 +76,9 @@ export default function Hero() {
               <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
               Historic Senoia, Georgia
             </p>
-            <h1 className="text-4xl sm:text-5xl font-serif text-senoia-green leading-tight">
-              The perfect setting. <span className="italic text-senoia-red">For life.</span>
-            </h1>
+            <h2 className="text-4xl sm:text-5xl font-serif text-senoia-green leading-tight">
+              Walkable, historic <span className="italic text-senoia-red">downtown.</span>
+            </h2>
             <p className="text-lg text-stone-700 max-w-xl">
               Restaurants, boutiques and landmarks in a walkable historic downtown, with something happening most weekends.
             </p>
