@@ -143,17 +143,35 @@ export default function ChristmasPage() {
             <span className="xmas-card-icon" aria-hidden="true">
               <Car size={24} />
             </span>
-            <p className="xmas-eyebrow xmas-eyebrow-dark">Silent auction · Tour of Homes ticket holders</p>
-            <h2 id="xmas-auction" className="xmas-display">
-              Ride the Tour in a BMW
-            </h2>
-            <p>
-              Bid on a chauffeured Candlelight Tour of Homes for up to four, starting with champagne and hors
-              d'oeuvres at the Mess Hall on Main Street. {auction.proceeds}
-            </p>
-            <Link className="xmas-btn xmas-btn-inline" to={auctionPath}>
-              See the cars and bid
-            </Link>
+            {auction.closed ? (
+              <>
+                <p className="xmas-eyebrow xmas-eyebrow-dark">Silent auction · Bidding has closed</p>
+                <h2 id="xmas-auction" className="xmas-display">
+                  Thank You for Bidding
+                </h2>
+                <p>
+                  Thank you to everyone who bid on a chauffeured Candlelight Tour of Homes in a BMW from {sponsor.name}.{' '}
+                  {auction.proceeds} We look forward to doing it again next year.
+                </p>
+                <Link className="xmas-btn xmas-btn-inline" to={auctionPath}>
+                  See the cars
+                </Link>
+              </>
+            ) : (
+              <>
+                <p className="xmas-eyebrow xmas-eyebrow-dark">Silent auction · Tour of Homes ticket holders</p>
+                <h2 id="xmas-auction" className="xmas-display">
+                  Ride the Tour in a BMW
+                </h2>
+                <p>
+                  Bid on a chauffeured Candlelight Tour of Homes for up to four, starting with champagne and hors
+                  d'oeuvres at the Mess Hall on Main Street. {auction.proceeds}
+                </p>
+                <Link className="xmas-btn xmas-btn-inline" to={auctionPath}>
+                  See the cars and bid
+                </Link>
+              </>
+            )}
           </div>
         </section>
 

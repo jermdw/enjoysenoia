@@ -41,6 +41,9 @@ const ownMessage = (err, fallback) =>
  * Anyone can see the cars and the current high bids (live from Firestore).
  * To bid, a ticket holder asks for a bidding link; the link's token is kept in
  * this browser and sent with each bid. See functions/auction.js.
+ *
+ * With `auction.closed` set (christmasDetails.js) the page is a thank-you: the
+ * cars and their winning bids, and no way to ask for a link or bid.
  */
 export default function AuctionPage() {
   const [params] = useSearchParams();
@@ -89,8 +92,9 @@ export default function AuctionPage() {
     []
   );
 
+  const { closed } = auction;
   const refreshBidder = useCallback(async () => {
-    if (!token) return;
+    if (!token || closed) return;
     try {
       setBidder(await getAuctionBidder(token));
     } catch (err) {
@@ -102,7 +106,7 @@ export default function AuctionPage() {
         setLinkNotice(err.message);
       }
     }
-  }, [token]);
+  }, [token, closed]);
 
   useEffect(() => {
     refreshBidder();
@@ -154,29 +158,40 @@ export default function AuctionPage() {
           </div>
         </section>
 
-        <section className="xmas-section xmas-band" aria-labelledby="auction-how">
-          <div className="xmas-wrap">
-            <h2 id="auction-how" className="xmas-display">How It Works</h2>
-            <ol className="xmas-steps">
-              {auction.steps.map((step) => (
-                <li key={step.title}>
-                  <h3>{step.title}</h3>
-                  <p>{step.body}</p>
-                </li>
+        {closed ? (
+          <section className="xmas-section xmas-band" aria-labelledby="auction-thanks">
+            <div className="xmas-wrap xmas-promo">
+              <h2 id="auction-thanks" className="xmas-display">Thank You</h2>
+              {auction.thanks.map((line) => (
+                <p key={line}>{line}</p>
               ))}
-            </ol>
-            <p className="xmas-center">
-              <a className="xmas-btn xmas-btn-inline" href={auction.ticketsUrl} target="_blank" rel="noreferrer">
-                Buy Tour of Homes tickets <ExternalLink size={16} aria-hidden="true" />
-              </a>
-            </p>
-          </div>
-        </section>
+            </div>
+          </section>
+        ) : (
+          <section className="xmas-section xmas-band" aria-labelledby="auction-how">
+            <div className="xmas-wrap">
+              <h2 id="auction-how" className="xmas-display">How It Works</h2>
+              <ol className="xmas-steps">
+                {auction.steps.map((step) => (
+                  <li key={step.title}>
+                    <h3>{step.title}</h3>
+                    <p>{step.body}</p>
+                  </li>
+                ))}
+              </ol>
+              <p className="xmas-center">
+                <a className="xmas-btn xmas-btn-inline" href={auction.ticketsUrl} target="_blank" rel="noreferrer">
+                  Buy Tour of Homes tickets <ExternalLink size={16} aria-hidden="true" />
+                </a>
+              </p>
+            </div>
+          </section>
+        )}
 
         <section className="xmas-section" aria-labelledby="auction-cars">
           <div className="xmas-wrap">
             <h2 id="auction-cars" className="xmas-display">The Cars</h2>
-            {bidder && (
+            {bidder && !closed && (
               <p className="xmas-bidder" role="status">
                 Bidding as <strong>{bidder.name}</strong> ({bidder.email}).{' '}
                 <button type="button" className="xmas-linkbtn" onClick={signOut}>
@@ -187,7 +202,7 @@ export default function AuctionPage() {
             {lots.status === 'loading' && <p className="xmas-center" role="status">Loading the cars…</p>}
             {/* An error here is most likely the page going live before the
                 rules that let it read the cars, so it says the same as no cars. */}
-            {notReady && (
+            {notReady && !closed && (
               <p className="xmas-center">
                 Bidding opens soon. Get your Tour of Homes tickets now, and check back here for the cars.
               </p>
@@ -197,7 +212,8 @@ export default function AuctionPage() {
                 <LotCard
                   key={lot.id}
                   lot={lot}
-                  token={bidder ? token : null}
+                  token={bidder && !closed ? token : null}
+                  closed={closed}
                   mine={bidder?.bids?.[lot.id]}
                   onBid={refreshBidder}
                 />
@@ -206,7 +222,7 @@ export default function AuctionPage() {
           </div>
         </section>
 
-        {!bidder && lots.status === 'ready' && lots.items.length > 0 && (
+        {!closed && !bidder && lots.status === 'ready' && lots.items.length > 0 && (
           <section className="xmas-section xmas-band" id="bidding-link" aria-labelledby="auction-link">
             <div className="xmas-wrap">
               <h2 id="auction-link" className="xmas-display">Get Your Bidding Link</h2>
@@ -215,19 +231,29 @@ export default function AuctionPage() {
           </section>
         )}
 
-        <section className="xmas-section xmas-fine" aria-labelledby="auction-terms">
-          <div className="xmas-wrap">
-            <h2 id="auction-terms" className="xmas-display">The Fine Print</h2>
-            <ul>
-              {auction.terms.map((t) => (
-                <li key={t}>{t}</li>
-              ))}
-            </ul>
-            <p>
-              Questions? <a href="mailto:info@enjoysenoia.com">info@enjoysenoia.com</a>
-            </p>
-          </div>
-        </section>
+        {closed ? (
+          <section className="xmas-section xmas-fine">
+            <div className="xmas-wrap">
+              <p>
+                Questions? <a href="mailto:info@enjoysenoia.com">info@enjoysenoia.com</a>
+              </p>
+            </div>
+          </section>
+        ) : (
+          <section className="xmas-section xmas-fine" aria-labelledby="auction-terms">
+            <div className="xmas-wrap">
+              <h2 id="auction-terms" className="xmas-display">The Fine Print</h2>
+              <ul>
+                {auction.terms.map((t) => (
+                  <li key={t}>{t}</li>
+                ))}
+              </ul>
+              <p>
+                Questions? <a href="mailto:info@enjoysenoia.com">info@enjoysenoia.com</a>
+              </p>
+            </div>
+          </section>
+        )}
       </main>
 
       <footer className="xmas-footer">
@@ -245,8 +271,8 @@ export default function AuctionPage() {
   );
 }
 
-function LotCard({ lot, token, mine, onBid }) {
-  const open = isLotOpen(lot);
+function LotCard({ lot, token, mine, onBid, closed }) {
+  const open = !closed && isLotOpen(lot);
   const min = minimumBid(lot);
   const closes = formatClose(lot);
   const hasBids = typeof lot.highBid === 'number';
@@ -274,7 +300,7 @@ function LotCard({ lot, token, mine, onBid }) {
 
       <dl className="xmas-lot-stats">
         <div>
-          <dt>{hasBids ? 'Current bid' : 'Opening bid'}</dt>
+          <dt>{hasBids ? (closed ? 'Winning bid' : 'Current bid') : 'Opening bid'}</dt>
           <dd>{money(hasBids ? lot.highBid : lot.openingBid)}</dd>
         </div>
         <div>
@@ -283,7 +309,7 @@ function LotCard({ lot, token, mine, onBid }) {
         </div>
       </dl>
 
-      {mine && (
+      {mine && !closed && (
         <p className={`xmas-standing ${leading ? 'is-leading' : 'is-outbid'}`} role="status">
           {leading ? "You're the high bidder." : `You've been outbid. Your best bid: ${money(mine.amount)}.`}
         </p>
@@ -302,7 +328,7 @@ function LotCard({ lot, token, mine, onBid }) {
         </>
       ) : (
         <p className="xmas-closes">
-          {lot.closesAt?.toMillis && Date.now() >= lot.closesAt.toMillis()
+          {closed || (lot.closesAt?.toMillis && Date.now() >= lot.closesAt.toMillis())
             ? 'Bidding has closed.'
             : 'Bidding opens soon.'}
         </p>

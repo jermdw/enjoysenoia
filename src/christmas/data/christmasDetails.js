@@ -33,6 +33,7 @@ export const events = [
     slug: 'light-up-senoia-parade',
     title: 'Light Up Senoia Christmas Parade',
     when: 'Saturday, December 5',
+    blurb: 'Thank you to everyone who came out for the parade and tree lighting. See you next year!',
     icon: 'parade',
   },
   {
@@ -40,7 +41,7 @@ export const events = [
     slug: '2026-senoia-candlelight-tour-of-homes',
     title: 'Candlelight Tour of Homes',
     when: 'Sunday, December 13',
-    blurb: 'Eight stops in downtown Senoia, 3 to 8 PM. Tickets are $30 and sold online only.',
+    blurb: 'Thank you to everyone who came out for eight stops in downtown Senoia. See you next year!',
     icon: 'home',
   },
 ];
@@ -52,17 +53,24 @@ export const events = [
  * ticket holders only, all proceeds to the DDA. The cars themselves (title,
  * photo, opening bid, close time, open switch) are edited in /admin, Auction tab.
  *
- * The "$200" and "Sunday, December 6 at 8 PM" below are plain text, and so is
- * the auction paragraph in the Tour of Homes listing (data/event_overrides.json).
- * Change the opening bid or close time in admin, and change them here too.
+ * `closed: true` (2026-12-15, after bidding closed December 6 and the tour ran
+ * December 13) turns the page into a thank-you: no ticket link, no bidding-link
+ * form, no bid forms, and the cars show their winning bids. `ticketsUrl`,
+ * `steps` and `terms` are only shown while it is false; for next year, update
+ * them and the copy above (written in the past tense) and set it back to false.
  */
 export const auction = {
+  closed: true,
   eventLine: 'Candlelight Tour of Homes · Sunday, December 13',
-  tagline: 'A silent auction for a chauffeured Tour of Homes for up to four. Three cars, three auctions.',
+  tagline: 'Thank you to everyone who bid on a chauffeured Tour of Homes. Three cars, three auctions, and a wonderful evening.',
   reception:
-    "Your evening begins at the Mess Hall on Main Street with champagne and hors d'oeuvres for your party.",
-  ride: "Then your chauffeur drives you home to home on this year's Candlelight Tour of Homes in a BMW from BMW of South Atlanta. Each car seats four.",
-  proceeds: 'Every dollar raised goes to the Senoia Downtown Development Authority.',
+    "Each winning party began the evening at the Mess Hall on Main Street with champagne and hors d'oeuvres.",
+  ride: "Then their chauffeur drove them home to home on this year's Candlelight Tour of Homes in a BMW from BMW of South Atlanta.",
+  proceeds: 'Every dollar raised went to the Senoia Downtown Development Authority.',
+  thanks: [
+    'Bidding closed Sunday, December 6. Thank you to every bidder, to BMW of South Atlanta for the cars and drivers, and to the Mess Hall on Main Street for hosting the reception.',
+    'We look forward to having another great Tour of Homes, and another ride in a BMW, next year.',
+  ],
   ticketsUrl: 'https://buytickets.at/senoiadda/2477581',
   steps: [
     {
