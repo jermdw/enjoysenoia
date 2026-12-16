@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Shield, Calendar, Building2, Newspaper, Mail, Download, LogOut, Ghost, KeyRound, HandHeart, Car, Flag } from 'lucide-react';
+import { Shield, Calendar, Building2, Newspaper, Mail, Download, LogOut, Ghost, KeyRound, HandHeart, Car, Flag, Music } from 'lucide-react';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { collection, getDocs, orderBy, query } from 'firebase/firestore';
 import SEO from '../components/common/SEO';
@@ -11,6 +11,7 @@ import HalloweenAdmin from './admin/HalloweenAdmin';
 import VolunteerAdmin from './admin/VolunteerAdmin';
 import AuctionAdmin from './admin/AuctionAdmin';
 import BrickAdmin from './admin/BrickAdmin';
+import BandAdmin from './admin/BandAdmin';
 import NewsAdmin from './admin/NewsAdmin';
 import ContentAdmin from './admin/ContentAdmin';
 import AccountModal from './admin/AccountModal';
@@ -160,7 +161,8 @@ export default function AdminPortalPage() {
             { id: 'halloween', label: 'Halloween', icon: Ghost },
             { id: 'volunteers', label: 'Volunteers', icon: HandHeart },
             { id: 'auction', label: 'Auction', icon: Car },
-            { id: 'bricks', label: 'Bricks', icon: Flag }
+            { id: 'bricks', label: 'Bricks', icon: Flag },
+            { id: 'bands', label: 'Bands', icon: Music }
           ].map(tab => {
             const Icon = tab.icon;
             return (
@@ -240,6 +242,9 @@ export default function AdminPortalPage() {
 
           {/* VETERANS MEMORIAL BRICKS TAB */}
           {activeTab === 'bricks' && <BrickAdmin adminEmail={userEmail} />}
+
+          {/* BAND APPLICATIONS TAB */}
+          {activeTab === 'bands' && <BandAdmin adminEmail={userEmail} />}
         </div>
       </div>
 
