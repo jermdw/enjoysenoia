@@ -263,9 +263,10 @@ emailing, then sends the act a copy and the Welcome Center
 (`BAND_RECIPIENT`, welcome@enjoysenoia.com) a notice. Staff review and export
 them from the admin **Bands** tab. It uses only `RESEND_API_KEY`, so go-live is:
 
-1. Deploy rules and the function: run **Deploy backend** with `only=rules`,
-   then `only=functions` (or `all`).
-2. Merge the PR so the page and the admin tab go live.
+1. Merge the PR. The page and the admin tab go live; until step 2 the form
+   shows an error when sent, and the Bands tab can't load.
+2. Run **Deploy backend** on main with `only=all` (Deploy backend only deploys
+   what is on main), or deploy rules and functions by hand from a checkout.
 3. Send a test application and check both emails arrive.
 
 The event list is `EVENTS` in `bandApplication.js` and
