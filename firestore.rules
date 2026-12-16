@@ -308,6 +308,28 @@ service cloud.firestore {
     }
 
     /*
+     * Band and musician applications (/band-application).
+     * See functions/bandApplication.js.
+     *
+     * band_applications/{id}   the act's details and the events it wants to
+     *                          play, plus status/staffNote for the committee.
+     *
+     * Written only by the submitBandApplication function (Admin SDK). Staff
+     * move an application through new -> reviewing -> booked / not_selected
+     * and keep a note; what the act sent is fixed.
+     */
+    match /band_applications/{id} {
+      allow read: if isAdmin();
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['status', 'staffNote', 'statusUpdatedAt', 'statusUpdatedBy'])
+        && request.resource.data.status in ['new', 'reviewing', 'booked', 'not_selected']
+        && request.resource.data.staffNote is string
+        && request.resource.data.staffNote.size() <= 2000;
+      allow create, delete: if false;
+    }
+
+    /*
      * Tour of Homes chauffeured BMW silent auction (/auction on
      * christmas.enjoysenoia.com). See functions/auction.js.
      *

@@ -255,6 +255,22 @@ Deploying it the first time enables Cloud Scheduler, so do it from an owner's
 machine: `firebase deploy --only functions:notifyAuctionResults --project enjoysenoia`.
 **To test it, don't close a real car early:** that emails real bidders.
 
+## Band and musician applications
+
+`/band-application` (`src/pages/BandApplicationPage.jsx`, `bandApplication.js`).
+`submitBandApplication` stores each application in `band_applications` before
+emailing, then sends the act a copy and the Welcome Center
+(`BAND_RECIPIENT`, welcome@enjoysenoia.com) a notice. Staff review and export
+them from the admin **Bands** tab. It uses only `RESEND_API_KEY`, so go-live is:
+
+1. Deploy rules and the function: run **Deploy backend** with `only=rules`,
+   then `only=functions` (or `all`).
+2. Merge the PR so the page and the admin tab go live.
+3. Send a test application and check both emails arrive.
+
+The event list is `EVENTS` in `bandApplication.js` and
+`src/services/bandApplicationService.js`; change both together.
+
 ## Deploying from GitHub Actions
 
 `.github/workflows/deploy-backend.yml` deploys rules, indexes or functions from

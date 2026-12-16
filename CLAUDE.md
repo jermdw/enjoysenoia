@@ -148,6 +148,17 @@ from a link) with the order number in its notes, or by check or cash. Staff mark
 paid and track engraving in the **Bricks** admin tab; rules let them change only
 `status` and `staffNote`. Keep the checks in `src/services/brickOrderService.js` in step.
 
+## Band and musician applications
+
+`/band-application` (`src/pages/BandApplicationPage.jsx`, `functions/bandApplication.js`):
+one performer application for every downtown event, requested by Melissa (Welcome Center)
+in Dec 2026 so band enquiries land in one list. Acts tick the events they want (PorchFest
+needs a tips-only acknowledgement); every applicant confirms it is an application, not a
+booking. `submitBandApplication` stores it in `band_applications` and emails the act and
+welcome@. Staff filter by event, set a status and export CSV in the **Bands** admin tab;
+rules let them change only `status` and `staffNote`. `EVENTS` is duplicated in
+`src/services/bandApplicationService.js`; keep them in step.
+
 ## Admin access (three places, keep in step)
 
 An admin is an account with the `admin` custom claim, or an email on the allowlist. The

@@ -15,10 +15,11 @@ const CLOSE_DELAY_MS = 150;
 const NAV = [
   {
     label: 'Events',
-    match: ['/events', '/past-events'],
+    match: ['/events', '/past-events', '/band-application'],
     items: [
       { to: '/events', label: 'Upcoming Events' },
       { to: '/past-events', label: 'Past Events' },
+      { to: '/band-application', label: 'Perform at an Event' },
     ],
   },
   { label: 'Eat & Shop', to: '/downtown-businesses', match: ['/downtown-business'] },

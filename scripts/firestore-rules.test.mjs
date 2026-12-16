@@ -459,6 +459,35 @@ await check('admin may NOT delete a results notice (it would re-send)',
 await check('admin may NOT create a results notice',
   () => assertFails(setDoc(doc(admin, 'auction_close_notices/car-2'), { status: 'sent' })));
 
+console.log('\nband_applications');
+const bandApp = () => ({
+  actName: 'The Line Creek Ramblers', contactName: 'Jane Doe', email: 'jane@example.com',
+  events: ['porchfest'], ackApplication: true, ackTips: true,
+  status: 'new', staffNote: '', createdAt: serverTimestamp(),
+});
+await env.withSecurityRulesDisabled(async (ctx) => {
+  await setDoc(doc(ctx.firestore(), 'band_applications/b1'), bandApp());
+});
+await check('public may NOT read a band application',
+  () => assertFails(getDoc(doc(pub, 'band_applications/b1'))));
+await check('signed-in non-admin may NOT list band applications',
+  () => assertFails(getDocs(collection(nonAdmin, 'band_applications'))));
+await check('public may NOT create a band application',
+  () => assertFails(addDoc(collection(pub, 'band_applications'), bandApp())));
+await check('admin may NOT create a band application from the browser',
+  () => assertFails(addDoc(collection(admin, 'band_applications'), bandApp())));
+await check('admin MAY list band applications',
+  () => assertSucceeds(getDocs(collection(admin, 'band_applications'))));
+await check('admin MAY set the status and a note',
+  () => assertSucceeds(updateDoc(doc(admin, 'band_applications/b1'),
+    { status: 'booked', staffNote: 'PorchFest 2027, 3pm', statusUpdatedAt: serverTimestamp(), statusUpdatedBy: 'jermdw@gmail.com' })));
+await check('admin may NOT set an unknown status',
+  () => assertFails(updateDoc(doc(admin, 'band_applications/b1'), { status: 'paid' })));
+await check('admin may NOT edit what the act sent',
+  () => assertFails(updateDoc(doc(admin, 'band_applications/b1'), { email: 'other@example.com' })));
+await check('admin may NOT delete a band application',
+  () => assertFails(deleteDoc(doc(admin, 'band_applications/b1'))));
+
 await env.cleanup();
 console.log(`\n${pass} passed, ${fail} failed\n`);
 process.exit(fail ? 1 : 0);

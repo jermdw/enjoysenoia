@@ -20,6 +20,7 @@ const PAGES = [
   { to: '/downtown-businesses', title: 'Business Directory', summary: 'Restaurants, shops, services and places to stay.', keywords: 'restaurants food eat dining shops shopping boutique stores hotel' },
   { to: '/about-the-veterans-memorial', title: 'Senoia Veterans Memorial', summary: 'The memorial and the commemorative banner program.', keywords: 'veterans memorial banners military honor' },
   { to: '/veterans-memorial-bricks', title: 'Order a Memorial Brick', summary: 'Engraved bricks for the Veterans Memorial, from $250.', keywords: 'brick engraved paver veterans donate order' },
+  { to: '/band-application', title: 'Perform at an Event', summary: 'Bands and musicians: apply to play PorchFest and other downtown events.', keywords: 'band musician music perform play porchfest apply application gig live music singer' },
   { to: '/senoia-history', title: 'Senoia History', summary: 'How the town began and grew.', keywords: 'history historic heritage founded' },
   { to: '/media', title: 'Photo Galleries', summary: 'Photos from downtown events.', keywords: 'photos pictures gallery media video' },
   { to: '/news', title: 'DDA News', summary: 'Stories and updates from downtown.', keywords: 'news announcements updates stories' },

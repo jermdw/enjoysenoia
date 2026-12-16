@@ -41,6 +41,11 @@
  * Caring Communities Foundation's donation page (or by check or cash); staff
  * mark orders paid in the admin Bricks tab.
  *
+ * submitBandApplication: the band and musician application (/band-application;
+ * see bandApplication.js). The contact form's protections, then the
+ * application is stored in `band_applications` and emailed to the applicant
+ * and the Welcome Center. Staff review it in the admin Bands tab.
+ *
  * The contact message is written to `contact_messages` BEFORE the email is attempted,
  * so a failed send never loses someone's enquiry. The collection has no rules
  * block, so clients cannot read or write it; only this function can.
@@ -112,6 +117,12 @@ import {
   orderNumber as brickOrderNumber,
   validateBrickOrder,
 } from './brickOrder.js';
+import {
+  APPLICATIONS as BAND_APPLICATIONS,
+  buildBandConfirmationEmail,
+  buildBandStaffEmail,
+  validateBandApplication,
+} from './bandApplication.js';
 
 initializeApp();
 
@@ -994,5 +1005,75 @@ export const submitBrickOrder = onCall(
     await ref.update({ emailStatus }).catch(() => {});
 
     return { ok: true, orderNumber: order.orderNumber, total: order.total, emailed: buyerOk };
+  }
+);
+
+const BAND_RATE_LIMIT = 5;
+
+export const submitBandApplication = onCall(
+  {
+    region: 'us-central1',
+    enforceAppCheck: true,
+    consumeAppCheckToken: true,
+    secrets: [RESEND_API_KEY],
+    maxInstances: 5,
+  },
+  async (request) => {
+    const body = request.data && typeof request.data === 'object' ? request.data : {};
+
+    if (typeof body.website === 'string' && body.website.trim() !== '') return { ok: true };
+
+    if (typeof body.elapsedMs !== 'number' || body.elapsedMs < MIN_FILL_MS) {
+      throw new HttpsError('failed-precondition', 'Please take a moment and try sending again.');
+    }
+
+    const checked = validateBandApplication(body);
+    if (!checked.ok) {
+      throw new HttpsError('invalid-argument', 'Please check the form and try again.', { fields: checked.errors });
+    }
+
+    const db = getFirestore();
+    const ip = request.rawRequest?.ip || 'unknown';
+    const ipHash = createHash('sha256').update(ip).digest('hex');
+    if (!(await takeRateLimitSlot(db, ipHash, 'band_application_rate', BAND_RATE_LIMIT))) {
+      throw new HttpsError('resource-exhausted', 'Too many applications from this connection. Please try again later.');
+    }
+
+    // Saved before any email, so a failed send never loses an application.
+    const submittedAt = new Date();
+    const app = checked.value;
+    const ref = await db.collection(BAND_APPLICATIONS).add({
+      ...app,
+      status: 'new',
+      staffNote: '',
+      createdAt: Timestamp.fromDate(submittedAt),
+      ipHash,
+      emailStatus: 'pending',
+    });
+
+    const send = async (label, mail) => {
+      try {
+        const { error } = await new Resend(RESEND_API_KEY.value()).emails.send({
+          from: mail.from,
+          to: mail.to,
+          replyTo: mail.replyTo,
+          subject: mail.subject,
+          html: mail.html,
+        });
+        if (error) throw new Error(error.message || 'Resend rejected the message');
+        return true;
+      } catch (err) {
+        console.error(`submitBandApplication(${ref.id}): ${label} email NOT sent`, err);
+        return false;
+      }
+    };
+    const [applicantOk, staffOk] = await Promise.all([
+      send('applicant', buildBandConfirmationEmail(app)),
+      send('staff', buildBandStaffEmail(app, submittedAt)),
+    ]);
+    const emailStatus = applicantOk ? (staffOk ? 'sent' : 'staff_failed') : staffOk ? 'applicant_failed' : 'failed';
+    await ref.update({ emailStatus }).catch(() => {});
+
+    return { ok: true, emailed: applicantOk };
   }
 );
