@@ -88,6 +88,12 @@ BUSINESS_FIELD_FIXES = {
         "https://grenhousemercantile.com",
         "https://www.greenhousemercantile.com/",
     ),
+    # A Facebook search, not their page; both links are the ones on bistrohilary.com.
+    ("bistro-hilary", "facebook"): (
+        "https://www.facebook.com/search/top?q=bistro%20hilary",
+        "https://www.facebook.com/BistroHilary",
+    ),
+    ("bistro-hilary", "instagram"): (None, "https://www.instagram.com/bistrohilary"),
     # The listing had no website or street address; both are in its own text.
     ("senoia-historical-society", "website"): (None, "https://senoiahistory.com/"),
     ("senoia-historical-society", "street_address_1"): (None, "6 Couch St."),
