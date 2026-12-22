@@ -68,7 +68,8 @@ writes `.firebaserc` and fetches the firebase-tools version `test:rules` pins.
 
 - Events and businesses are generated from the Webflow CMS by
   `scripts/webflow_transform.py` into `data/site/*.json`. Regenerate; don't hand-edit.
-  Typo fixes to Webflow text go in `BUSINESS_TEXT_FIXES` in that script.
+  Typo fixes to Webflow text go in `BUSINESS_TEXT_FIXES` in that script, and wrong whole
+  fields (a mistyped website, a missing address) in `BUSINESS_FIELD_FIXES`.
 - Staff edits live in Firestore `events/{slug}` and `businesses/{slug}` and are merged
   over the built-in data at runtime (`src/services/dataService.js`): matching slug is a
   patch, `hidden: true` removes, an unmatched slug adds. The site must render with no

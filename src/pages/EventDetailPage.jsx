@@ -7,6 +7,7 @@ import RichText from '../components/common/RichText';
 import { getEventBySlug, useContentOverrides } from '../services/dataService';
 import { webflowAsset } from '../utils/webflowAsset';
 import { volunteerLink } from '../utils/volunteer';
+import { eventWhen } from '../utils/eventDates';
 
 export default function EventDetailPage() {
   const { slug } = useParams();
@@ -125,7 +126,7 @@ export default function EventDetailPage() {
             <div className="flex flex-wrap gap-4 text-sm text-stone-600 pt-2 border-y border-stone-100 py-3">
               <div className="flex items-center space-x-2">
                 <Clock className="w-4 h-4 text-senoia-gold" />
-                <span>{event?.date_time}</span>
+                <span>{eventWhen(event)}</span>
               </div>
               <div className="flex items-center space-x-2">
                 <MapPin className="w-4 h-4 text-senoia-red" />

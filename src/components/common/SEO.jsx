@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 
 const SITE_ORIGIN = 'https://www.enjoysenoia.com';
 const DEFAULT_TITLE = 'Enjoy Senoia | Senoia Downtown Development Authority';
@@ -22,7 +23,23 @@ function setMeta(attr, key, value) {
   tag.setAttribute('content', value);
 }
 
-export default function SEO({ title, description, ogImage }) {
+// Adds or removes a <link rel="canonical">/<meta name="robots"> we manage.
+function setHeadTag(selector, create, value, attr) {
+  let tag = document.head.querySelector(selector);
+  if (!value) {
+    tag?.remove();
+    return;
+  }
+  if (!tag) {
+    tag = create();
+    document.head.appendChild(tag);
+  }
+  tag.setAttribute(attr, value);
+}
+
+export default function SEO({ title, description, ogImage, noindex = false }) {
+  const { pathname } = useLocation();
+
   useEffect(() => {
     const fullTitle = title
       ? `${title} | Enjoy Senoia | Senoia DDA`
@@ -48,9 +65,24 @@ export default function SEO({ title, description, ogImage }) {
     setMeta('name', 'twitter:description', fullDescription);
     setMeta('name', 'twitter:image', image);
 
+    // One address per page for search engines: the www host, no query string,
+    // so ?category= filters and the *.web.app copy don't count as duplicates.
+    // A not-found page gets noindex and no canonical instead.
+    const canonical = noindex ? null : `${SITE_ORIGIN}${pathname === '/' ? '/' : pathname.replace(/\/+$/, '')}`;
+    setHeadTag('link[rel="canonical"]', () => Object.assign(document.createElement('link'), { rel: 'canonical' }), canonical, 'href');
+    setMeta('property', 'og:url', canonical || `${SITE_ORIGIN}${pathname}`);
+    setHeadTag('meta[name="robots"]', () => Object.assign(document.createElement('meta'), { name: 'robots' }), noindex ? 'noindex' : null, 'content');
+
     // Scroll to top on page navigation
     window.scrollTo(0, 0);
-  }, [title, description, ogImage]);
+  }, [title, description, ogImage, noindex, pathname]);
+
+  // Leaving the main site's pages (for /halloween, say) takes these with it,
+  // so the micro-sites never carry a main-site canonical or noindex.
+  useEffect(() => () => {
+    document.head.querySelector('link[rel="canonical"]')?.remove();
+    document.head.querySelector('meta[name="robots"]')?.remove();
+  }, []);
 
   return null;
 }

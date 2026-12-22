@@ -11,7 +11,7 @@ import SEO from './SEO';
 export default function NotFoundNotice({ title, message, backTo, backLabel }) {
   return (
     <div className="py-16 sm:py-24 bg-stone-50 min-h-screen">
-      <SEO title={title} description={message} />
+      <SEO title={title} description={message} noindex />
 
       <div className="max-w-xl mx-auto px-4 sm:px-6 text-center space-y-5">
         <div className="w-14 h-14 rounded-2xl bg-stone-200 text-stone-500 flex items-center justify-center mx-auto">

@@ -1,6 +1,7 @@
 import React, { Suspense, lazy } from 'react';
 import { Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import Layout from './components/layout/Layout';
+import NotFoundNotice from './components/common/NotFoundNotice';
 import HomePage from './pages/HomePage';
 import AboutDDAPage from './pages/AboutDDAPage';
 import VeteransMemorialPage from './pages/VeteransMemorialPage';
@@ -161,8 +162,20 @@ export default function App() {
         <Route path="/admin" element={<Suspense fallback={<AdminLoading />}><AdminLoginPage /></Suspense>} />
         <Route path="/admin/dashboard" element={<Suspense fallback={<AdminLoading />}><AdminPortalPage /></Suspense>} />
 
-        {/* Legacy Fallbacks / Redirects */}
-        <Route path="*" element={<Navigate to="/" replace />} />
+        {/* Anything else: say so, rather than quietly landing on the home
+            page, so a mistyped or out-of-date link reads as one. Old Webflow
+            URLs that moved get a redirect in firebase.json instead. */}
+        <Route
+          path="*"
+          element={
+            <NotFoundNotice
+              title="Page not found"
+              message="We couldn't find that page. It may have moved when the site was rebuilt. Try the search in the menu above, or start from the home page."
+              backTo="/"
+              backLabel="Go to the home page"
+            />
+          }
+        />
       </Route>
     </Routes>
   );

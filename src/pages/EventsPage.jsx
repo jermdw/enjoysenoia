@@ -5,12 +5,13 @@ import { getListedEvents, useContentOverrides } from '../services/dataService';
 import EventLink from '../components/common/EventLink';
 import EventTicketButton from '../components/common/EventTicketButton';
 import { webflowAsset } from '../utils/webflowAsset';
+import { eventWhen, sortForEventsPage } from '../utils/eventDates';
 
 export default function EventsPage() {
   const [activeFilter, setActiveFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   useContentOverrides();
-  const allEvents = getListedEvents();
+  const allEvents = sortForEventsPage(getListedEvents());
 
   const filteredEvents = allEvents.filter((evt) => {
     const matchesFilter =
@@ -120,7 +121,7 @@ export default function EventsPage() {
                     <div className="space-y-2">
                       <div className="flex items-center space-x-1.5 text-xs font-medium text-stone-500">
                         <Clock className="w-3.5 h-3.5 text-senoia-gold shrink-0" />
-                        <span>{evt.date_time}</span>
+                        <span>{eventWhen(evt)}</span>
                       </div>
 
                       <h2 className="text-xl font-bold font-serif text-stone-900 group-hover:text-senoia-red transition-colors">

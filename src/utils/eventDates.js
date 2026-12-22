@@ -71,3 +71,12 @@ export function sortComingUp(allEvents, now = new Date()) {
   const dated = events.filter((e) => !e.is_recurring).sort((a, b) => time(a) - time(b));
   return [...dated, ...events.filter((e) => e.is_recurring)];
 }
+
+/**
+ * The /events page order: what sortComingUp lists, then the off-season
+ * recurring events last, so a visitor looking for the Farmers' Market still
+ * finds it (shown as seasonal by eventWhen) without it heading the page.
+ */
+export function sortForEventsPage(allEvents, now = new Date()) {
+  return [...sortComingUp(allEvents, now), ...allEvents.filter((e) => !isCurrent(e, now))];
+}

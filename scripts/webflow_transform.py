@@ -62,6 +62,39 @@ BUSINESS_TEXT_FIXES = {
         "Senoia, GAExplore the World",
         "Senoia, GA. Explore the World",
     ),
+    # A list of (wrong, right) pairs applies each in turn.
+    ("senoia-historical-society", "full-description"): [
+        # The embedded YouTube video has been taken down.
+        ('<figure class="w-richtext-figure-type-video w-richtext-align-center" '
+         'style="padding-bottom:33.723653395784545%" data-rt-type="video" '
+         'data-rt-align="center" data-rt-max-width="" '
+         'data-rt-max-height="33.723653395784545%" data-rt-dimensions="854:480" '
+         'data-page-url="https://youtu.be/liveDt7WFLw"><div><iframe '
+         'src="https://www.youtube.com/embed/liveDt7WFLw" scrolling="no" '
+         'frameborder="0" allowfullscreen="true"></iframe></div></figure>', ""),
+        # The old .org domain lapsed and now forwards to an unrelated business.
+        ('<a href="http://www.senoiaareahistoricalsociety.org/" target="_blank">'
+         'http://www.senoiaareahistoricalsociety.org/</a>',
+         '<a href="https://senoiahistory.com/" target="_blank">senoiahistory.com</a>'),
+    ],
+}
+
+# Whole-field corrections to business listings, keyed by slug and output
+# field: (value as Webflow has it, correction). Warns like the above when
+# Webflow changes. Found by the site-wide link check in Dec 2026.
+BUSINESS_FIELD_FIXES = {
+    # Typo in the domain ("grenhouse"); the misspelt one doesn't resolve.
+    ("greenhouse-mercantile", "website"): (
+        "https://grenhousemercantile.com",
+        "https://www.greenhousemercantile.com/",
+    ),
+    # The listing had no website or street address; both are in its own text.
+    ("senoia-historical-society", "website"): (None, "https://senoiahistory.com/"),
+    ("senoia-historical-society", "street_address_1"): (None, "6 Couch St."),
+    ("senoia-historical-society", "address"): (
+        "Senoia, GA 30276",
+        "6 Couch St., Senoia, GA 30276",
+    ),
 }
 
 # Businesses still live in the Webflow pull that the directory should no longer
@@ -207,16 +240,30 @@ def text(value):
 
 
 def fix_text(value, slug, key, report):
-    """Apply the BUSINESS_TEXT_FIXES correction, if any, to a cleaned field."""
+    """Apply the BUSINESS_TEXT_FIXES corrections, if any, to a cleaned field."""
     fix = BUSINESS_TEXT_FIXES.get((slug, key))
     if not fix:
         return value
-    wrong, right = fix
-    if not value or wrong not in value:
-        report.append(f"BUSINESS_TEXT_FIXES: {slug} {key} no longer contains "
-                      f"{wrong!r}; remove the entry")
-        return value
-    return value.replace(wrong, right)
+    for wrong, right in ([fix] if isinstance(fix, tuple) else fix):
+        if not value or wrong not in value:
+            report.append(f"BUSINESS_TEXT_FIXES: {slug} {key} no longer contains "
+                          f"{wrong!r}; remove the entry")
+            continue
+        value = value.replace(wrong, right)
+    return value
+
+
+def fix_fields(record, report):
+    """Apply BUSINESS_FIELD_FIXES to a built business record, in place."""
+    for (slug, field), (wrong, right) in BUSINESS_FIELD_FIXES.items():
+        if record["slug"] != slug:
+            continue
+        if record.get(field) != wrong:
+            report.append(f"BUSINESS_FIELD_FIXES: {slug} {field} is no longer "
+                          f"{wrong!r} in Webflow; remove the entry")
+            continue
+        record[field] = right
+    return record
 
 
 # --------------------------------------------------------------------------
@@ -402,6 +449,7 @@ def build_businesses(assets, index, report, warnings):
             "gallery": assets.images(f.get("gallery")),
             "tags": [index[t]["name"] for t in (f.get("tags") or []) if t in index],
         })
+        fix_fields(businesses[-1], warnings)
 
     businesses.sort(key=lambda b: (b["name"] or "").lower())
     return businesses
