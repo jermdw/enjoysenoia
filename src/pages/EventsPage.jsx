@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Calendar, Clock, Search, ArrowRight } from 'lucide-react';
 import SEO from '../components/common/SEO';
 import { getListedEvents, useContentOverrides } from '../services/dataService';
@@ -7,11 +8,17 @@ import EventTicketButton from '../components/common/EventTicketButton';
 import { webflowAsset } from '../utils/webflowAsset';
 import { eventWhen, sortForEventsPage } from '../utils/eventDates';
 
+/** Show the filter and search bar only when more events than this are listed. */
+const FILTER_THRESHOLD = 6;
+
 export default function EventsPage() {
   const [activeFilter, setActiveFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   useContentOverrides();
   const allEvents = sortForEventsPage(getListedEvents());
+  // Filters and search only earn their space on a long list; with a handful
+  // of events they are noise above the cards.
+  const showFilters = allEvents.length > FILTER_THRESHOLD;
 
   const filteredEvents = allEvents.filter((evt) => {
     const matchesFilter =
@@ -51,6 +58,7 @@ export default function EventsPage() {
         </div>
 
         {/* Filters and Search Bar */}
+        {showFilters && (
         <div className="flex flex-col md:flex-row gap-4 justify-between items-stretch md:items-center bg-white p-4 rounded-2xl shadow-xs border border-stone-200">
           {/* Category Tabs */}
           <div className="flex flex-wrap gap-2">
@@ -86,6 +94,7 @@ export default function EventsPage() {
             />
           </div>
         </div>
+        )}
 
         {/* Events Grid */}
         {filteredEvents.length === 0 ? (
@@ -152,6 +161,14 @@ export default function EventsPage() {
             })}
           </div>
         )}
+
+        <p className="text-sm text-stone-600">
+          Looking for an earlier event?{' '}
+          <Link to="/past-events" className="font-semibold text-senoia-red hover:text-senoia-darkred">
+            See past events and photo recaps
+          </Link>
+          .
+        </p>
       </div>
     </div>
   );

@@ -7,7 +7,7 @@ import { webflowAsset } from '../utils/webflowAsset';
 
 export default function PastEventsPage() {
   useContentOverrides();
-  const events = getPastEvents();
+  const years = byYear(getPastEvents());
 
   return (
     <div className="py-12 sm:py-16 bg-stone-50 min-h-screen">
@@ -38,47 +38,90 @@ export default function PastEventsPage() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {events.map((evt, idx) => (
-            <div
-              key={evt.title + idx}
-              className="bg-white rounded-2xl overflow-hidden border border-stone-200 shadow-xs hover:shadow-md transition-shadow flex flex-col"
-            >
-              <div className="relative aspect-video bg-stone-200 overflow-hidden">
-                <img
-                  src={evt.image || webflowAsset('site/6980f95eb898c8958cd58b4e_Senoia_s_Memorial_Day_Celebration__1200_x_628_px___1200_x_628_px___5_.jpg')}
-                  alt={evt.title}
-                  className="w-full h-full object-cover"
-                  loading="lazy"
-                />
-              </div>
+        {years.length > 1 && (
+          <nav aria-label="Jump to a year" className="-mx-4 px-4 sm:mx-0 sm:px-0 flex flex-nowrap sm:flex-wrap gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {years.map(([year]) => (
+              <a
+                key={year}
+                href={`#year-${year}`}
+                className="shrink-0 px-4 py-2 rounded-xl bg-white border border-stone-200 text-sm font-semibold text-stone-700 hover:border-senoia-olive hover:text-senoia-red"
+              >
+                {year}
+              </a>
+            ))}
+          </nav>
+        )}
 
-              <div className="p-6 flex-grow flex flex-col justify-between space-y-4">
-                <div className="space-y-2">
-                  <span className="text-xs font-semibold text-stone-400 uppercase tracking-wider">
-                    {evt.category || 'Annual Event'}
-                  </span>
-                  <h3 className="text-xl font-bold font-serif text-stone-900">
-                    {evt.title}
-                  </h3>
-                  <p className="text-sm text-stone-600 line-clamp-3">
-                    {evt.description}
-                  </p>
-                </div>
-
-                <div className="pt-3 border-t border-stone-100 flex items-center justify-between text-xs text-stone-500">
-                  <span>Downtown Senoia</span>
-                  <Link
-                    to={evt.link || '/media'}
-                    className="font-semibold text-senoia-red hover:text-senoia-darkred"
-                  >
-                    View Highlights
-                  </Link>
-                </div>
-              </div>
+        {years.map(([year, list]) => (
+          <section key={year} id={`year-${year}`} aria-labelledby={`year-${year}-heading`} className="space-y-4 scroll-mt-32">
+            <h2 id={`year-${year}-heading`} className="flex items-baseline gap-3 text-2xl sm:text-3xl font-serif font-bold text-senoia-green">
+              {year}
+              <span className="text-sm font-sans font-medium text-stone-500">
+                {list.length} {list.length === 1 ? 'event' : 'events'}
+              </span>
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+              {list.map((evt, idx) => (
+                <PastEventCard key={evt.slug || evt.title + idx} evt={evt} />
+              ))}
             </div>
-          ))}
+          </section>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const TZ = 'America/New_York';
+const yearOf = (evt) => {
+  const date = new Date(evt.start || evt.date_time || '');
+  return Number.isNaN(date.getTime()) ? 'Earlier' : new Intl.DateTimeFormat('en-US', { timeZone: TZ, year: 'numeric' }).format(date);
+};
+const dateOf = (evt) => {
+  const date = new Date(evt.start || '');
+  return Number.isNaN(date.getTime())
+    ? ''
+    : new Intl.DateTimeFormat('en-US', { timeZone: TZ, month: 'long', day: 'numeric' }).format(date);
+};
+
+/** [year, events] pairs, newest year first, keeping getPastEvents' newest-first order within each. */
+function byYear(events) {
+  const groups = new Map();
+  for (const evt of events) {
+    const year = yearOf(evt);
+    groups.set(year, [...(groups.get(year) ?? []), evt]);
+  }
+  return [...groups.entries()].sort(([a], [b]) => (b === 'Earlier' ? -1 : a === 'Earlier' ? 1 : b.localeCompare(a)));
+}
+
+/** A short row on a phone, a picture card from sm up; the whole card opens the event. */
+function PastEventCard({ evt }) {
+  return (
+    <div className="group relative bg-white rounded-2xl overflow-hidden border border-stone-200 shadow-xs hover:shadow-md transition-shadow flex flex-row sm:flex-col">
+      <div className="relative w-28 shrink-0 self-stretch sm:w-auto sm:aspect-video bg-stone-200 overflow-hidden">
+        <img
+          src={evt.image || webflowAsset('site/6980f95eb898c8958cd58b4e_Senoia_s_Memorial_Day_Celebration__1200_x_628_px___1200_x_628_px___5_.jpg')}
+          alt=""
+          className="absolute inset-0 w-full h-full object-cover"
+          loading="lazy"
+        />
+      </div>
+
+      <div className="min-w-0 p-4 sm:p-6 flex-grow flex flex-col justify-between gap-3">
+        <div className="space-y-1.5">
+          <span className="text-xs font-semibold text-stone-500 uppercase tracking-wider">
+            {[dateOf(evt), evt.category].filter(Boolean).join(' · ') || 'Annual Event'}
+          </span>
+          <h3 className="text-base sm:text-xl font-bold font-serif text-stone-900 group-hover:text-senoia-red leading-snug">
+            <Link to={evt.link || '/media'} className="after:absolute after:inset-0">
+              {evt.title}
+            </Link>
+          </h3>
+          <p className="hidden sm:block text-sm text-stone-600 line-clamp-3">{evt.description}</p>
         </div>
+        <span className="hidden sm:block pt-3 border-t border-stone-100 text-xs font-semibold text-senoia-red">
+          View Highlights
+        </span>
       </div>
     </div>
   );
