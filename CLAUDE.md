@@ -68,7 +68,8 @@ writes `.firebaserc` and fetches the firebase-tools version `test:rules` pins.
 
 - Events and businesses are generated from the Webflow CMS by
   `scripts/webflow_transform.py` into `data/site/*.json`. Regenerate; don't hand-edit.
-  Typo fixes to Webflow text go in `BUSINESS_TEXT_FIXES` in that script.
+  Typo fixes to Webflow text go in `BUSINESS_TEXT_FIXES` in that script, and wrong whole
+  fields (a mistyped website, a missing address) in `BUSINESS_FIELD_FIXES`.
 - Staff edits live in Firestore `events/{slug}` and `businesses/{slug}` and are merged
   over the built-in data at runtime (`src/services/dataService.js`): matching slug is a
   patch, `hidden: true` removes, an unmatched slug adds. The site must render with no
@@ -103,6 +104,11 @@ writes `.firebaserc` and fetches the firebase-tools version `test:rules` pins.
   (Alive After Five and the Farmers' Market stop for the winter) unless its slug is in
   `YEAR_ROUND_EVENTS`, which is empty for now.
   Staff bring it back by giving it its next date in /admin.
+- Every route page but the home page is `lazy()` in `src/App.jsx`, so a new page should
+  be too. Keep big data off the home page's path; the main chunk was 949 kB before this.
+- `/map?place=<directory slug>` opens the map with that listing picked (business pages
+  link to it). Event pages build "Add to calendar" (.ics and Google) in the browser from
+  `start`/`end` (`src/utils/calendar.js`); a `date_time` with no clock time is all-day.
 - `/search` matches events, businesses, news and a fixed page list in the browser
   (`src/pages/SearchPage.jsx`). A new page needs a line in its `PAGES` list to be found.
 

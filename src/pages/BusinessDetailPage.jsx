@@ -1,11 +1,12 @@
 import React from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { Phone, Mail, Globe, MapPin, Clock, ArrowLeft, Facebook, Instagram, Share2 } from 'lucide-react';
+import { Phone, Mail, Globe, MapPin, Clock, ArrowLeft, Facebook, Instagram, Share2, Navigation, Map as MapIcon } from 'lucide-react';
 import SEO from '../components/common/SEO';
 import NotFoundNotice from '../components/common/NotFoundNotice';
 import RichText from '../components/common/RichText';
 import { getBusinessBySlug, useContentOverrides } from '../services/dataService';
 import { webflowAsset } from '../utils/webflowAsset';
+import { businessDirections, hasMapPin } from '../services/places';
 
 export default function BusinessDetailPage() {
   const { slug } = useParams();
@@ -74,6 +75,7 @@ export default function BusinessDetailPage() {
                 <MapPin className="w-4 h-4 text-senoia-red shrink-0" />
                 <span>{business?.address || 'Historic Downtown Senoia, GA 30276'}</span>
               </div>
+              <WayFinding business={business} />
             </div>
 
             {/* Quick Contact Grid */}
@@ -182,6 +184,30 @@ export default function BusinessDetailPage() {
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Directions (opens Maps) and, when the listing has a pin, its place on /map. */
+function WayFinding({ business }) {
+  const directions = businessDirections(business);
+  const onMap = hasMapPin(business.slug);
+  if (!directions && !onMap) return null;
+  const linkClass = 'inline-flex items-center gap-1.5 py-1 text-sm font-semibold text-senoia-red hover:text-senoia-darkred';
+  return (
+    <div className="flex flex-wrap gap-x-5 gap-y-1 pt-1">
+      {directions && (
+        <a href={directions} target="_blank" rel="noopener noreferrer" className={linkClass}>
+          <Navigation className="w-4 h-4" aria-hidden="true" />
+          Directions
+        </a>
+      )}
+      {onMap && (
+        <Link to={`/map?place=${encodeURIComponent(business.slug)}`} className={linkClass}>
+          <MapIcon className="w-4 h-4" aria-hidden="true" />
+          See on the downtown map
+        </Link>
+      )}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Building2, Search, Phone, Mail, MapPin, ExternalLink, Utensils, ShoppingBag, Scissors, Stethoscope, Landmark, BedDouble } from 'lucide-react';
+import { Building2, Search, Phone, MapPin, ExternalLink, Utensils, ShoppingBag, Scissors, Stethoscope, Landmark, BedDouble } from 'lucide-react';
 import SEO from '../components/common/SEO';
 import { getBusinesses, useContentOverrides } from '../services/dataService';
 import { fuzzyMatchAny } from '../utils/fuzzySearch';
@@ -21,11 +21,27 @@ const CATEGORY_MAP = [
   { id: 'all', label: 'All Businesses', icon: Building2 },
   { id: 'dining', label: 'Dining & Drinks', icon: Utensils },
   { id: 'shopping', label: 'Shopping & Retail', icon: ShoppingBag },
-  { id: 'services', label: 'Services & Salons', icon: Scissors },
-  { id: 'health', label: 'Health & Medical', icon: Stethoscope },
   { id: 'stay', label: 'Stay & Tours', icon: BedDouble },
-  { id: 'community', label: 'Civic & Historic', icon: Landmark }
+  { id: 'community', label: 'Civic & Historic', icon: Landmark },
+  { id: 'services', label: 'Services & Salons', icon: Scissors },
+  { id: 'health', label: 'Health & Medical', icon: Stethoscope }
 ];
+
+/**
+ * "All Businesses" is shown as sections in CATEGORY_MAP order, so a visitor
+ * meets restaurants and shops first rather than whatever sorts first by name.
+ * Listings in no filter's category come last, under OTHER_HEADING.
+ */
+const OTHER_HEADING = 'More Downtown Businesses';
+function groupByCategory(list) {
+  const sections = CATEGORY_MAP.filter((c) => c.id !== 'all').map((c) => ({
+    ...c,
+    items: list.filter((b) => b.category === c.label),
+  }));
+  const known = new Set(CATEGORY_MAP.map((c) => c.label));
+  sections.push({ id: 'other', label: OTHER_HEADING, icon: Building2, items: list.filter((b) => !known.has(b.category)) });
+  return sections.filter((section) => section.items.length > 0);
+}
 
 export default function BusinessesPage() {
   // The category lives in the address (?category=dining), so the home page
@@ -54,6 +70,12 @@ export default function BusinessesPage() {
       return matchesCat && matchesSearch;
     });
   }, [businesses, selectedCat, searchQuery]);
+
+  // Sections only for the whole directory; a filter or a search is one list.
+  const sections =
+    selectedCat === 'all' && !searchQuery.trim()
+      ? groupByCategory(filteredBusinesses)
+      : [{ id: 'results', label: '', items: filteredBusinesses }];
 
   return (
     <div className="py-12 sm:py-16 bg-stone-50 min-h-screen">
@@ -91,15 +113,17 @@ export default function BusinessesPage() {
             />
           </div>
 
-          {/* Category Filter Pills */}
-          <div className="flex flex-wrap gap-2 pt-2">
+          {/* Category Filter Pills: one row to swipe on a phone, wrapping on wider screens */}
+          <div className="-mx-5 px-5 sm:mx-0 sm:px-0 flex flex-nowrap sm:flex-wrap gap-2 pt-2 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Filter by category">
             {CATEGORY_MAP.map((cat) => {
               const Icon = cat.icon;
               return (
                 <button
                   key={cat.id}
+                  type="button"
                   onClick={() => setSelectedCat(cat.id)}
-                  className={`inline-flex items-center space-x-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-medium transition-all ${
+                  aria-pressed={selectedCat === cat.id}
+                  className={`shrink-0 whitespace-nowrap inline-flex items-center space-x-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-medium transition-all ${
                     selectedCat === cat.id
                       ? 'bg-senoia-red text-white shadow-xs scale-102'
                       : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
@@ -133,98 +157,88 @@ export default function BusinessesPage() {
             <p className="text-sm text-stone-500">Try changing your search keywords or category filters.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredBusinesses.map((biz) => (
-              <div
-                key={biz.slug || biz.name}
-                className="group flex flex-col bg-white rounded-2xl overflow-hidden border border-stone-200/90 shadow-xs hover:shadow-lg transition-all duration-200"
-              >
-                {/* Image / Header */}
-                <div className="relative aspect-[16/10] bg-stone-100 overflow-hidden">
-                  <img
-                    src={biz.image || webflowAsset('site/63c02a9715862f97c89838c5_Untitled__1200___628_px___16_.webp')}
-                    alt={biz.name}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    loading="lazy"
-                  />
-                  <div className="absolute top-3 left-3">
-                    <span className="px-2.5 py-1 text-xs font-semibold rounded-full bg-white/95 text-stone-800 shadow-xs border border-stone-200/50">
-                      {biz.category || 'Downtown Business'}
-                    </span>
-                  </div>
+          <div className="space-y-10">
+            {sections.map((section) => (
+              <section key={section.id} aria-labelledby={sections.length > 1 ? `cat-${section.id}` : undefined} className="space-y-4">
+                {sections.length > 1 && (
+                  <h2 id={`cat-${section.id}`} className="flex items-baseline gap-3 text-2xl font-serif font-bold text-senoia-green">
+                    {section.label}
+                    <span className="text-sm font-sans font-medium text-stone-500">{section.items.length}</span>
+                  </h2>
+                )}
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+                  {section.items.map((biz) => (
+                    <BusinessCard key={biz.slug || biz.name} biz={biz} />
+                  ))}
                 </div>
-
-                {/* Content Details */}
-                <div className="p-5 flex-grow flex flex-col justify-between space-y-4">
-                  <div className="space-y-2">
-                    <h3 className="text-lg font-bold font-serif text-stone-900 group-hover:text-senoia-red transition-colors">
-                      {biz.name}
-                    </h3>
-
-                    <div className="space-y-1.5 text-xs sm:text-sm text-stone-600">
-                      {biz.phone && (
-                        <a
-                          href={`tel:${biz.phone}`}
-                          className="flex items-center space-x-2 text-stone-600 hover:text-senoia-red transition-colors"
-                        >
-                          <Phone className="w-3.5 h-3.5 text-senoia-gold shrink-0" />
-                          <span>{biz.phone}</span>
-                        </a>
-                      )}
-
-                      {biz.email && (
-                        <a
-                          href={`mailto:${biz.email}`}
-                          className="flex items-center space-x-2 text-stone-600 hover:text-senoia-red transition-colors truncate"
-                        >
-                          <Mail className="w-3.5 h-3.5 text-senoia-gold shrink-0" />
-                          <span className="truncate">{biz.email}</span>
-                        </a>
-                      )}
-
-                      <div className="flex items-center space-x-2 text-stone-500">
-                        <MapPin className="w-3.5 h-3.5 text-stone-400 shrink-0" />
-                        <span>Downtown Senoia, GA 30276</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Actions / Links */}
-                  <div className="pt-3 border-t border-stone-100 flex items-center justify-between gap-2">
-                    {biz.website ? (
-                      <a
-                        href={biz.website}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center space-x-1.5 text-xs font-semibold text-senoia-red hover:text-senoia-darkred"
-                      >
-                        <span>Visit Website</span>
-                        <ExternalLink className="w-3.5 h-3.5" />
-                      </a>
-                    ) : biz.facebook ? (
-                      <a
-                        href={biz.facebook}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center space-x-1.5 text-xs font-semibold text-senoia-red hover:text-senoia-darkred"
-                      >
-                        <span>Facebook Page</span>
-                        <ExternalLink className="w-3.5 h-3.5" />
-                      </a>
-                    ) : (
-                      <span className="text-xs text-stone-400">Main Street District</span>
-                    )}
-
-                    <Link
-                      to={`/downtown-business/${biz.slug}`}
-                      className="px-3 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-xs font-medium text-stone-700 transition-colors"
-                    >
-                      View Profile
-                    </Link>
-                  </div>
-                </div>
-              </div>
+              </section>
             ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * One listing. On a phone it is a short row (thumbnail beside the name) so the
+ * directory doesn't run to dozens of screens; from sm up it is a picture card.
+ */
+function BusinessCard({ biz }) {
+  const external = biz.website || biz.facebook;
+  return (
+    <div className="group relative flex flex-row sm:flex-col bg-white rounded-2xl overflow-hidden border border-stone-200/90 shadow-xs hover:shadow-lg transition-all duration-200">
+      <div className="relative w-28 shrink-0 self-stretch sm:w-auto sm:aspect-[16/10] bg-stone-100 overflow-hidden">
+        <img
+          src={biz.image || webflowAsset('site/63c02a9715862f97c89838c5_Untitled__1200___628_px___16_.webp')}
+          alt=""
+          className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+          loading="lazy"
+        />
+        <div className="hidden sm:block absolute top-3 left-3">
+          <span className="px-2.5 py-1 text-xs font-semibold rounded-full bg-white/95 text-stone-800 shadow-xs border border-stone-200/50">
+            {biz.category || 'Downtown Business'}
+          </span>
+        </div>
+      </div>
+
+      <div className="min-w-0 flex-grow p-4 sm:p-5 flex flex-col justify-between gap-3">
+        <div className="space-y-1.5">
+          <h3 className="text-base sm:text-lg font-bold font-serif text-stone-900 group-hover:text-senoia-red transition-colors leading-snug">
+            {/* The name link covers the card, so the whole card opens the profile. */}
+            <Link to={`/downtown-business/${biz.slug}`} className="after:absolute after:inset-0">
+              {biz.name}
+            </Link>
+          </h3>
+          {biz.summary && <p className="text-sm text-stone-600 line-clamp-2">{biz.summary}</p>}
+          <div className="space-y-1 text-xs sm:text-sm text-stone-600">
+            {biz.address && (
+              <p className="flex items-center gap-2 text-stone-500">
+                <MapPin className="w-3.5 h-3.5 text-stone-400 shrink-0" aria-hidden="true" />
+                <span className="truncate">{biz.address.replace(/,?\s*Senoia,?\s*(GA|Georgia)[\s,]*30276$/i, '') || biz.address}</span>
+              </p>
+            )}
+            {biz.phone && (
+              <a href={`tel:${biz.phone}`} className="relative z-10 flex items-center gap-2 hover:text-senoia-red transition-colors w-fit">
+                <Phone className="w-3.5 h-3.5 text-senoia-gold shrink-0" aria-hidden="true" />
+                <span>{biz.phone}</span>
+              </a>
+            )}
+          </div>
+        </div>
+
+        {external && (
+          <div className="hidden sm:flex pt-3 border-t border-stone-100 items-center justify-between gap-2">
+            <a
+              href={external}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="relative z-10 inline-flex items-center space-x-1.5 text-xs font-semibold text-senoia-red hover:text-senoia-darkred"
+            >
+              <span>{biz.website ? 'Visit Website' : 'Facebook Page'}</span>
+              <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+            </a>
+            <span className="text-xs font-medium text-stone-500">View profile</span>
           </div>
         )}
       </div>

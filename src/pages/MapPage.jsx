@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { MapPin, Navigation } from 'lucide-react';
 import SEO from '../components/common/SEO';
 import { useContentOverrides } from '../services/dataService';
@@ -16,8 +16,12 @@ const KEY = 'key';
  */
 export default function MapPage() {
   useContentOverrides();
-  const [filter, setFilter] = useState(KEY);
-  const [selectedId, setSelectedId] = useState(null);
+  // ?place=<directory slug> (from a listing's "See on the map") opens the full
+  // map with that pin picked.
+  const [searchParams] = useSearchParams();
+  const linked = searchParams.get('place');
+  const [filter, setFilter] = useState(linked ? 'all' : KEY);
+  const [selectedId, setSelectedId] = useState(linked);
 
   const keyPlaces = useMemo(() => getKeyPlaces().filter((p) => p.hasPin), []);
   const allPlaces = getMapPlaces();

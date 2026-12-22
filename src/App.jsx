@@ -1,39 +1,43 @@
 import React, { Suspense, lazy } from 'react';
 import { Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import Layout from './components/layout/Layout';
+import NotFoundNotice from './components/common/NotFoundNotice';
 import HomePage from './pages/HomePage';
-import AboutDDAPage from './pages/AboutDDAPage';
-import VeteransMemorialPage from './pages/VeteransMemorialPage';
-import BrickOrderPage from './pages/BrickOrderPage';
-import BandApplicationPage from './pages/BandApplicationPage';
-import FilesFormsPage from './pages/FilesFormsPage';
-import SenoiaHistoryPage from './pages/SenoiaHistoryPage';
-import BusinessPortalPage from './pages/BusinessPortalPage';
-import EventsPage from './pages/EventsPage';
-import EventDetailPage from './pages/EventDetailPage';
-import PastEventsPage from './pages/PastEventsPage';
-import BusinessesPage from './pages/BusinessesPage';
-import BusinessDetailPage from './pages/BusinessDetailPage';
-import MediaPage from './pages/MediaPage';
-import NewsPage from './pages/NewsPage';
-import NewsDetailPage from './pages/NewsDetailPage';
-import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
-import FaqPage from './pages/FaqPage';
-import ContactPage from './pages/ContactPage';
-import SearchPage from './pages/SearchPage';
-import MapPage from './pages/MapPage';
-import SponsorLogoPage from './pages/SponsorLogoPage';
-import VolunteerPage from './pages/VolunteerPage';
-import VolunteerCancelPage from './pages/VolunteerCancelPage';
+// Every page but the home page loads on first visit to it, and each event
+// micro-site only on its own site or path, so the home page doesn't download
+// forms, the auction or three other sites' pages up front.
+const AboutDDAPage = lazy(() => import('./pages/AboutDDAPage'));
+const VeteransMemorialPage = lazy(() => import('./pages/VeteransMemorialPage'));
+const BrickOrderPage = lazy(() => import('./pages/BrickOrderPage'));
+const BandApplicationPage = lazy(() => import('./pages/BandApplicationPage'));
+const FilesFormsPage = lazy(() => import('./pages/FilesFormsPage'));
+const SenoiaHistoryPage = lazy(() => import('./pages/SenoiaHistoryPage'));
+const BusinessPortalPage = lazy(() => import('./pages/BusinessPortalPage'));
+const EventsPage = lazy(() => import('./pages/EventsPage'));
+const EventDetailPage = lazy(() => import('./pages/EventDetailPage'));
+const PastEventsPage = lazy(() => import('./pages/PastEventsPage'));
+const BusinessesPage = lazy(() => import('./pages/BusinessesPage'));
+const BusinessDetailPage = lazy(() => import('./pages/BusinessDetailPage'));
+const MediaPage = lazy(() => import('./pages/MediaPage'));
+const NewsPage = lazy(() => import('./pages/NewsPage'));
+const NewsDetailPage = lazy(() => import('./pages/NewsDetailPage'));
+const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'));
+const FaqPage = lazy(() => import('./pages/FaqPage'));
+const ContactPage = lazy(() => import('./pages/ContactPage'));
+const SearchPage = lazy(() => import('./pages/SearchPage'));
+const MapPage = lazy(() => import('./pages/MapPage'));
+const SponsorLogoPage = lazy(() => import('./pages/SponsorLogoPage'));
+const VolunteerPage = lazy(() => import('./pages/VolunteerPage'));
+const VolunteerCancelPage = lazy(() => import('./pages/VolunteerCancelPage'));
 // The admin pages, and the story editor they carry, load only when someone
 // opens /admin, so visitors never download them.
 const AdminLoginPage = lazy(() => import('./pages/AdminLoginPage'));
 const AdminPortalPage = lazy(() => import('./pages/AdminPortalPage'));
-import MasqueradePage from './masquerade/MasqueradePage';
-import RedCarpetPage from './masquerade/RedCarpetPage';
-import HalloweenPage from './halloween/HalloweenPage';
-import ChristmasPage from './christmas/ChristmasPage';
-import AuctionPage from './christmas/AuctionPage';
+const MasqueradePage = lazy(() => import('./masquerade/MasqueradePage'));
+const RedCarpetPage = lazy(() => import('./masquerade/RedCarpetPage'));
+const HalloweenPage = lazy(() => import('./halloween/HalloweenPage'));
+const ChristmasPage = lazy(() => import('./christmas/ChristmasPage'));
+const AuctionPage = lazy(() => import('./christmas/AuctionPage'));
 
 /**
  * The Masquerade has its own domain, served from the same build. There the page
@@ -76,10 +80,18 @@ function AdminLoading() {
   );
 }
 
+/** Holds the page's space while its code loads (usually a blink). */
+function PageLoading() {
+  return <div className="min-h-screen bg-stone-50" aria-busy="true" />;
+}
+
 function DDALayout() {
   return (
     <Layout>
-      <Outlet />
+      {/* The navbar and footer stay put while a page's code loads. */}
+      <Suspense fallback={<PageLoading />}>
+        <Outlet />
+      </Suspense>
     </Layout>
   );
 }
@@ -87,34 +99,41 @@ function DDALayout() {
 export default function App() {
   if (HALLOWEEN_HOST.test(window.location.hostname)) {
     return (
+      <Suspense fallback={<PageLoading />}>
       <Routes>
         <Route path="/" element={<HalloweenPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </Suspense>
     );
   }
 
   if (CHRISTMAS_HOST.test(window.location.hostname)) {
     return (
+      <Suspense fallback={<PageLoading />}>
       <Routes>
         <Route path="/" element={<ChristmasPage />} />
         <Route path="/auction" element={<AuctionPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </Suspense>
     );
   }
 
   if (MASQUERADE_HOST.test(window.location.hostname)) {
     return (
+      <Suspense fallback={<PageLoading />}>
       <Routes>
         <Route path="/" element={<MasqueradePage />} />
         <Route path="/red-carpet" element={<RedCarpetPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </Suspense>
     );
   }
 
   return (
+    <Suspense fallback={<PageLoading />}>
     <Routes>
       {/* Standalone micro-site: no Enjoy Senoia navbar or footer. */}
       <Route path="/masquerade" element={<MasqueradePage />} />
@@ -161,9 +180,22 @@ export default function App() {
         <Route path="/admin" element={<Suspense fallback={<AdminLoading />}><AdminLoginPage /></Suspense>} />
         <Route path="/admin/dashboard" element={<Suspense fallback={<AdminLoading />}><AdminPortalPage /></Suspense>} />
 
-        {/* Legacy Fallbacks / Redirects */}
-        <Route path="*" element={<Navigate to="/" replace />} />
+        {/* Anything else: say so, rather than quietly landing on the home
+            page, so a mistyped or out-of-date link reads as one. Old Webflow
+            URLs that moved get a redirect in firebase.json instead. */}
+        <Route
+          path="*"
+          element={
+            <NotFoundNotice
+              title="Page not found"
+              message="We couldn't find that page. It may have moved when the site was rebuilt. Try the search in the menu above, or start from the home page."
+              backTo="/"
+              backLabel="Go to the home page"
+            />
+          }
+        />
       </Route>
     </Routes>
+    </Suspense>
   );
 }

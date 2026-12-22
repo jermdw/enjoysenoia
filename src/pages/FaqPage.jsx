@@ -64,7 +64,7 @@ const SECTIONS = [
       },
       {
         q: 'Where can I rent a space for an event or gathering?',
-        a: 'It depends on the venue. The Senoia Welcome Center rents its space depending on when you need it. The Senoia Farmers\' Market should be contacted directly through senoiafarmersmarket.com. The Stone Lodge at Marimac Lake and Freeman Sasser at Seavy Street park are managed by the City of Senoia (senoia.com/parksites). The Senoia Area Historical Society rents a meeting room (senoiahistory.com/meeting-room). Other downtown places that rent space include The Veranda, Pearl & Pine Brewery, Maguires Irish Pub, and The Classic Market, and a new venue is planned for the old Buggy Shop in early 2027.',
+        a: 'It depends on the venue. The Senoia Welcome Center rents its space depending on when you need it. The Senoia Farmers\' Market should be contacted directly through senoiafarmersmarket.com. The Stone Lodge at Marimac Lake and Freeman Sasser at Seavy Street park are managed by the City of Senoia (senoia.com, under Recreational Activities). The Senoia Area Historical Society rents a meeting room (senoiahistory.com/meeting-room). Other downtown places that rent space include The Veranda, Pearl & Pine Brewery, Maguires Irish Pub, and The Classic Market, and a new venue is planned for the old Buggy Shop in early 2027.',
         body: (
           <>
             <p>It depends on the venue:</p>
@@ -80,7 +80,8 @@ const SECTIONS = [
               <li>
                 <strong>The Stone Lodge at Marimac Lake</strong> and{' '}
                 <strong>Freeman Sasser at Seavy Street park</strong> are managed by the City;
-                details are at {external('https://www.senoia.com/parksites', 'senoia.com/parksites')}.
+                see {external('https://www.senoia.com/1296/Stonelodge-at-Marimac-Lakes-Rental', 'Stone Lodge rental')} and{' '}
+                {external('https://www.senoia.com/1294/Freeman-Sasser-Building-Rental-at-Seavy-', 'Freeman Sasser rental')} on senoia.com.
               </li>
               <li>
                 <strong>Senoia Area Historical Society:</strong> rents a{' '}

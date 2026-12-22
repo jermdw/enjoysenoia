@@ -1,12 +1,14 @@
 import React from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { Clock, MapPin, ArrowLeft, Ticket, Share2, Sparkles, ExternalLink, Mail, HandHeart, Handshake } from 'lucide-react';
+import { Clock, MapPin, ArrowLeft, Ticket, Share2, Sparkles, ExternalLink, Mail, HandHeart, Handshake, Navigation, Map as MapIcon, CalendarPlus } from 'lucide-react';
 import SEO from '../components/common/SEO';
 import NotFoundNotice from '../components/common/NotFoundNotice';
 import RichText from '../components/common/RichText';
 import { getEventBySlug, useContentOverrides } from '../services/dataService';
 import { webflowAsset } from '../utils/webflowAsset';
 import { volunteerLink } from '../utils/volunteer';
+import { eventWhen } from '../utils/eventDates';
+import { calendarSpan, downloadIcs, eventDirections, googleCalendarUrl } from '../utils/calendar';
 
 export default function EventDetailPage() {
   const { slug } = useParams();
@@ -125,13 +127,14 @@ export default function EventDetailPage() {
             <div className="flex flex-wrap gap-4 text-sm text-stone-600 pt-2 border-y border-stone-100 py-3">
               <div className="flex items-center space-x-2">
                 <Clock className="w-4 h-4 text-senoia-gold" />
-                <span>{event?.date_time}</span>
+                <span>{eventWhen(event)}</span>
               </div>
               <div className="flex items-center space-x-2">
                 <MapPin className="w-4 h-4 text-senoia-red" />
                 <span>{event?.location || 'Historic Downtown Senoia, GA'}</span>
               </div>
             </div>
+            <EventActions event={event} slug={slug} />
           </div>
 
           <div className="prose prose-stone max-w-none text-stone-700 leading-relaxed space-y-4">
@@ -256,6 +259,40 @@ export default function EventDetailPage() {
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Add to calendar, directions to a specific venue, and the downtown map. */
+function EventActions({ event, slug }) {
+  const pageUrl = `https://www.enjoysenoia.com/events/${slug}`;
+  const canAdd = Boolean(calendarSpan(event));
+  const google = canAdd ? googleCalendarUrl(event, pageUrl) : null;
+  const directions = eventDirections(event);
+  const linkClass = 'inline-flex items-center gap-1.5 py-1 text-sm font-semibold text-senoia-red hover:text-senoia-darkred';
+  return (
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+      {canAdd && (
+        <>
+          <button type="button" onClick={() => downloadIcs(event, pageUrl)} className={linkClass}>
+            <CalendarPlus className="w-4 h-4" aria-hidden="true" />
+            Add to calendar
+          </button>
+          <a href={google} target="_blank" rel="noopener noreferrer" className={linkClass}>
+            Google Calendar
+          </a>
+        </>
+      )}
+      {directions && (
+        <a href={directions} target="_blank" rel="noopener noreferrer" className={linkClass}>
+          <Navigation className="w-4 h-4" aria-hidden="true" />
+          Directions
+        </a>
+      )}
+      <Link to="/map" className={linkClass}>
+        <MapIcon className="w-4 h-4" aria-hidden="true" />
+        Downtown map
+      </Link>
     </div>
   );
 }

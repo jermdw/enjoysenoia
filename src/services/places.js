@@ -46,8 +46,14 @@ function spread(places) {
   });
 }
 
-const directions = (address) =>
+/** A Google Maps directions link to an address; opens the Maps app on a phone. */
+export const directionsUrl = (address) =>
   `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(address)}`;
+const directions = directionsUrl;
+
+/** Directions for a directory listing: its own Maps link if it has one, else its address. */
+export const businessDirections = (biz) =>
+  biz?.google_maps_url || (biz?.address ? directionsUrl(biz.address) : null);
 
 /** Every directory listing that has a pin. */
 export function getMapPlaces() {
@@ -64,11 +70,14 @@ export function getMapPlaces() {
       lng,
       color: categoryColor(biz.category),
       to: `/downtown-business/${biz.slug}`,
-      directions: biz.google_maps_url || (biz.address ? directions(biz.address) : null),
+      directions: businessDirections(biz),
     }];
   });
   return spread(placed);
 }
+
+/** Whether a listing has a pin on /map, so a "See on the map" link has somewhere to go. */
+export const hasMapPin = (slug) => getMapPlaces().some((p) => p.id === slug);
 
 /**
  * The key places with a pin, numbered as the home page lists them. A key place
